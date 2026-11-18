@@ -9,17 +9,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -30,10 +36,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import dev.legendtuner.app.AppState
 import dev.legendtuner.app.data.ConfigDocument
 import dev.legendtuner.app.data.Preset
@@ -52,13 +61,10 @@ import dev.legendtuner.app.ui.theme.Amber
 import dev.legendtuner.app.ui.theme.BgElevated
 import dev.legendtuner.app.ui.theme.Dim
 import dev.legendtuner.app.ui.theme.Ink
-import dev.legendtuner.app.ui.theme.Lime
 import dev.legendtuner.app.ui.theme.Line
 import dev.legendtuner.app.ui.theme.LineSoft
 import dev.legendtuner.app.ui.theme.Muted
 import dev.legendtuner.app.ui.theme.Surface
-import dev.legendtuner.app.ui.theme.SurfaceHigh
-import dev.legendtuner.app.ui.theme.SurfaceHighest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +107,7 @@ fun EditorScreen(
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                         color = Amber,
                         modifier = Modifier
-                            .border(1.dp, Amber.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                            .border(1.dp, Amber.copy(alpha = 0.3f), MaterialTheme.shapes.small)
                             .padding(horizontal = 7.dp, vertical = 5.dp)
                     )
                 }
@@ -219,11 +225,24 @@ fun EditorScreen(
     }
 
     if (!dockedInspector && selectedDef != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        // Mirror AccessSheet: play the hide animation before dropping the
+        // inspector, otherwise the sheet vanishes instead of sliding out.
+        val dismiss: () -> Unit = {
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                if (!sheetState.isVisible) onSelectSetting(null)
+            }
+        }
+
         ModalBottomSheet(
             onDismissRequest = { onSelectSetting(null) },
+            sheetState = sheetState,
             containerColor = Surface,
             contentColor = Ink,
-            dragHandle = null
+            contentWindowInsets = {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            }
         ) {
             SettingInspector(
                 def = selectedDef,
@@ -233,7 +252,7 @@ fun EditorScreen(
                 onApply = { value ->
                     selectedDef.let { onUpdate(it, value) }
                 },
-                onClose = { onSelectSetting(null) },
+                onClose = dismiss,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -250,18 +269,18 @@ private fun PresetCard(
     onClick: () -> Unit
 ) {
     val fps = doc.presetValue(preset, "FramerateLimit")?.firstIntOrNull
-    val border = if (selected) Lime.copy(alpha = 0.5f) else Line
-    val bg = if (selected) Lime.copy(alpha = 0.055f) else BgElevated
+    val border = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
+    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f) else BgElevated
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 56.dp),
         color = bg,
-        shape = RoundedCornerShape(14.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, border)
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.size(5.dp).clip(CircleShape).background(if (selected) Lime else Dim))
+                Box(Modifier.size(5.dp).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.primary else Dim))
                 Text(
                     preset.label,
                     style = MaterialTheme.typography.labelLarge,
@@ -272,7 +291,7 @@ private fun PresetCard(
                     Text(
                         "ACTIVE",
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
-                        color = Lime
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
