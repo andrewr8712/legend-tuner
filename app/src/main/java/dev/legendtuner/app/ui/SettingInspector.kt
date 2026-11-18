@@ -1,9 +1,6 @@
 package dev.legendtuner.app.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,21 +9,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,8 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,16 +53,12 @@ import dev.legendtuner.app.data.SettingType
 import dev.legendtuner.app.data.SettingsCatalog
 import dev.legendtuner.app.ui.theme.Amber
 import dev.legendtuner.app.ui.theme.AmberWash
-import dev.legendtuner.app.ui.theme.BgElevated
 import dev.legendtuner.app.ui.theme.Dim
 import dev.legendtuner.app.ui.theme.Ink
 import dev.legendtuner.app.ui.theme.Lime
-import dev.legendtuner.app.ui.theme.Line
 import dev.legendtuner.app.ui.theme.LineSoft
 import dev.legendtuner.app.ui.theme.Muted
 import dev.legendtuner.app.ui.theme.Surface
-import dev.legendtuner.app.ui.theme.SurfaceHigh
-import dev.legendtuner.app.ui.theme.SurfaceHighest
 import kotlin.math.roundToInt
 
 @Composable
@@ -107,15 +109,13 @@ fun SettingInspector(
                     Spacer(Modifier.height(5.dp))
                     Text(def.label, style = MaterialTheme.typography.headlineLarge, color = Ink)
                 }
-                Text(
-                    "✕",
-                    color = Dim,
-                    fontSize = 15.sp,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onClose)
-                        .padding(8.dp)
-                )
+                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close setting inspector",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Text(
                 def.description,
@@ -150,9 +150,9 @@ fun SettingInspector(
                             onValueChange = { pending = it.roundToInt().coerceIn(def.min, def.max) },
                             valueRange = def.min.toFloat()..def.max.toFloat(),
                             colors = SliderDefaults.colors(
-                                thumbColor = Lime,
-                                activeTrackColor = Lime,
-                                inactiveTrackColor = SurfaceHighest
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                             )
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -162,18 +162,20 @@ fun SettingInspector(
                     }
                 }
                 SettingType.TOGGLE, SettingType.LEVEL, SettingType.FPS, SettingType.OPTIONS -> {
-                    options.forEach { option ->
-                        OptionRow(
-                            label = def.displayValue(option),
-                            hint = when {
-                                def.type == SettingType.FPS && option == 60 -> "Recommended"
-                                def.type == SettingType.LEVEL && cap != null && option == cap -> "Device cap"
-                                def.type == SettingType.TOGGLE && option == 1 -> null
-                                else -> null
-                            },
-                            selected = pending == option,
-                            onClick = { pending = option }
-                        )
+                    Column(Modifier.fillMaxWidth().selectableGroup()) {
+                        options.forEach { option ->
+                            OptionRow(
+                                label = def.displayValue(option),
+                                hint = when {
+                                    def.type == SettingType.FPS && option == 60 -> "Recommended"
+                                    def.type == SettingType.LEVEL && cap != null && option == cap -> "Device cap"
+                                    def.type == SettingType.TOGGLE && option == 1 -> null
+                                    else -> null
+                                },
+                                selected = pending == option,
+                                onClick = { pending = option }
+                            )
+                        }
                     }
                 }
             }
@@ -196,7 +198,7 @@ fun SettingInspector(
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     color = AmberWash,
-                    shape = RoundedCornerShape(9.dp),
+                    shape = MaterialTheme.shapes.small,
                     border = BorderStroke(1.dp, Amber.copy(alpha = 0.18f)),
                     modifier = Modifier.padding(horizontal = 18.dp)
                 ) {
@@ -221,7 +223,9 @@ fun SettingInspector(
                     color = Dim
                 )
                 Spacer(Modifier.weight(1f))
-                GhostButton("Cancel", onClose)
+                TextButton(onClick = onClose) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 LegendButton(
                     text = if (presetScope) "Apply to ${selectedPreset.shortLabel}" else "Apply",
                     onClick = { onApply(pending) },
@@ -253,9 +257,9 @@ private fun HeightDropdown(
             Surface(
                 onClick = { expanded = true },
                 modifier = Modifier.fillMaxWidth(),
-                color = SurfaceHigh,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, Line)
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -355,33 +359,34 @@ private fun EmptyInspector() {
 
 @Composable
 private fun OptionRow(label: String, hint: String?, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
+    ListItem(
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .border(1.dp, if (selected) Lime else Muted.copy(alpha = 0.55f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Lime))
-        }
-        Spacer(Modifier.width(11.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (selected) Lime else Ink
-        )
-        Spacer(Modifier.weight(1f))
-        if (hint != null) {
-            Text(hint, style = MaterialTheme.typography.labelSmall, color = Dim)
-        }
-    }
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            // Indicator only: the row owns the selection semantics so TalkBack
+            // announces one "selected, radio button" target, not two.
+            RadioButton(selected = selected, onClick = null)
+        },
+        headlineContent = {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        },
+        trailingContent = if (hint != null) {
+            {
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else null
+    )
 }
 
 @Composable
