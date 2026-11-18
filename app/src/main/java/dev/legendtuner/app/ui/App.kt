@@ -352,8 +352,8 @@ fun LegendTunerApp(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    // Keep the snackbar clear of the 64dp compact bottom navigation bar.
-                    .padding(bottom = if (compact) 64.dp else 0.dp)
+                    // Keep the snackbar clear of the compact bottom navigation bar.
+                    .padding(bottom = if (compact) CompactNavHeight else 0.dp)
                     .windowInsetsPadding(chromeInsets())
                     .padding(horizontal = 18.dp, vertical = 12.dp)
             ) { data ->

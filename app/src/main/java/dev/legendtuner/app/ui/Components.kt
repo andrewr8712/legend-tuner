@@ -207,6 +207,12 @@ fun NavRail(
     }
 }
 
+/**
+ * Container height of the Material3 [NavigationBar] used by [CompactNav].
+ * App.kt offsets the snackbar by this so the two cannot drift apart again.
+ */
+val CompactNavHeight: Dp = 80.dp
+
 @Composable
 fun CompactNav(
     selected: AppDestination,
