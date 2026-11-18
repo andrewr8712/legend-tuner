@@ -9,31 +9,53 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabIndicatorScope
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import dev.legendtuner.app.AppState
 import dev.legendtuner.app.data.Control
 import dev.legendtuner.app.data.ControlKind
@@ -107,16 +129,12 @@ fun TitleEditorScreen(
 
         if (catalog.families.size > 1) {
             val active = catalog.family(activeFamilyId)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                catalog.families.forEach { family ->
-                    FamilyChip(
-                        label = family.label,
-                        selected = family.id == active?.id,
-                        onClick = { onSelectFamily(family.id) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            val selectedIndex = catalog.families.indexOfFirst { it.id == active?.id }.coerceAtLeast(0)
+            FamilyTabs(
+                labels = catalog.families.map { it.label },
+                selectedIndex = selectedIndex,
+                onSelect = { index -> onSelectFamily(catalog.families[index].id) }
+            )
             Spacer(Modifier.height(12.dp))
             if (catalog.familySelector == null) {
                 Text(
@@ -189,23 +207,72 @@ fun TitleEditorScreen(
         }
     }
 
-    if (!dockedInspector && selected != null) {
+    val sheetControl = selected
+    if (!dockedInspector && sheetControl != null) {
+        // Mirrors the access sheet in AccessScreens.kt: default drag handle,
+        // controlled state, safeDrawing insets and a 48dp labelled close button.
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        val dismiss: () -> Unit = {
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                if (!sheetState.isVisible) onSelect(null)
+            }
+        }
+
         ModalBottomSheet(
             onDismissRequest = { onSelect(null) },
+            sheetState = sheetState,
             containerColor = Surface,
             contentColor = Ink,
-            dragHandle = null
+            contentWindowInsets = {
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            }
         ) {
-            ControlInspector(
-                control = selected,
-                catalog = activeCatalog,
-                doc = doc,
-                root = root,
-                revision = state.revision,
-                onUpdate = onUpdate,
-                onClose = { onSelect(null) },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 760.dp)
+                        // Bound the sheet body so the scroll viewport has a finite
+                        // height instead of clipping the tail past the screen.
+                        .fillMaxHeight(0.92f)
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 22.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "SETTING DETAILS",
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                            color = Lime
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = dismiss, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Close setting details",
+                                tint = Muted
+                            )
+                        }
+                    }
+                    ControlInspector(
+                        control = sheetControl,
+                        catalog = activeCatalog,
+                        doc = doc,
+                        root = root,
+                        revision = state.revision,
+                        onUpdate = onUpdate,
+                        onClose = dismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        embedded = true,
+                        showInlineClose = false
+                    )
+                }
+            }
         }
     }
 }
@@ -306,13 +373,17 @@ private fun ControlInspector(
     @Suppress("UNUSED_PARAMETER") revision: Int,
     onUpdate: (Control, String) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Drawn directly inside a modal sheet: no panel chrome, no second scrim edge. */
+    embedded: Boolean = false,
+    /** The sheet chrome owns its own 48dp close button; the docked panel does not. */
+    showInlineClose: Boolean = true
 ) {
     Surface(
         modifier = modifier,
-        color = BgElevated,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Line)
+        color = if (embedded) Color.Transparent else BgElevated,
+        shape = if (embedded) RectangleShape else MaterialTheme.shapes.large,
+        border = if (embedded) null else BorderStroke(1.dp, Line)
     ) {
         if (control == null) {
             Column(Modifier.padding(20.dp)) {
@@ -358,7 +429,11 @@ private fun ControlInspector(
                     color = Lime
                 )
                 Spacer(Modifier.weight(1f))
-                Text("✕", color = Dim, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onClose))
+                if (showInlineClose) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Close setting details", tint = Dim)
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             Text(control.label, style = MaterialTheme.typography.headlineMedium, color = Ink)
@@ -442,38 +517,69 @@ private fun stateCased(kind: ControlKind): String = when (kind) {
     ControlKind.READONLY -> "READ ONLY"
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FamilyChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+private fun FamilyTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        color = if (selected) Lime.copy(alpha = 0.07f) else BgElevated,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, if (selected) Lime.copy(alpha = 0.45f) else Line)
-    ) {
-        Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) Lime else Dim)
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                label.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                color = if (selected) Ink else Muted,
-                maxLines = 1
+    val scheme = MaterialTheme.colorScheme
+    // Selection is expressed through the scheme, not a hand-mixed lime border:
+    // the label takes onSecondaryContainer and the 3dp indicator secondaryContainer
+    // (the M3 tab indicator token set), over the surface container used by the screen.
+    val indicator: @Composable TabIndicatorScope.() -> Unit = {
+        TabRowDefaults.SecondaryIndicator(
+            Modifier.tabIndicatorOffset(selectedIndex),
+            color = scheme.secondaryContainer
+        )
+    }
+    val tabs: @Composable () -> Unit = {
+        labels.forEachIndexed { index, label ->
+            Tab(
+                selected = index == selectedIndex,
+                onClick = { onSelect(index) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("family-tab-$index"),
+                selectedContentColor = scheme.onSecondaryContainer,
+                unselectedContentColor = scheme.onSurfaceVariant,
+                text = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         }
+    }
+    val divider: @Composable () -> Unit = { HorizontalDivider(color = scheme.outlineVariant) }
+
+    // Equal-width primary tabs read as a peer-view switcher while there are few
+    // families; beyond three they need their intrinsic width, or a 400dp phone
+    // clips every label, so switch to the scrolling variant.
+    if (labels.size <= 3) {
+        PrimaryTabRow(
+            selectedTabIndex = selectedIndex,
+            containerColor = scheme.surface,
+            contentColor = scheme.onSurfaceVariant,
+            indicator = indicator,
+            divider = divider,
+            tabs = tabs
+        )
+    } else {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            containerColor = scheme.surface,
+            contentColor = scheme.onSurfaceVariant,
+            edgePadding = 16.dp,
+            indicator = indicator,
+            divider = divider,
+            tabs = tabs
+        )
     }
 }
 
