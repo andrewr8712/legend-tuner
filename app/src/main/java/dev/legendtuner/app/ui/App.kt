@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +65,17 @@ import dev.legendtuner.app.ui.theme.Red
 import dev.legendtuner.app.ui.theme.SurfaceHigh
 
 private enum class LeaveTarget { DASHBOARD, PICKER }
+
+/**
+ * App chrome insets: system bars, navigation bar and the display cutout the
+ * theme opts into (`windowLayoutInDisplayCutoutMode=shortEdges`). The IME is
+ * deliberately excluded so editors can apply `imePadding()` themselves instead
+ * of the whole window shifting when the keyboard opens.
+ */
+@Composable
+private fun chromeInsets(): WindowInsets = WindowInsets.safeDrawing
+    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom)
+    .exclude(WindowInsets.ime)
 
 @Composable
 fun LegendTunerApp(
@@ -179,11 +194,11 @@ fun LegendTunerApp(
             val setupWide = maxWidth >= 900.dp
 
             if (state.loading) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(chromeInsets())) {
                     LoadingScreen()
                 }
             } else if (state.config == null && state.activeTitle == null) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(chromeInsets())) {
                     PickerScreen(
                         state = state,
                         wide = twoColumns,
@@ -195,7 +210,7 @@ fun LegendTunerApp(
                     )
                 }
             } else if (state.config == null) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(chromeInsets())) {
                     SetupScreen(
                         state = state,
                         wide = setupWide,
@@ -219,7 +234,7 @@ fun LegendTunerApp(
                 Row(
                     Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.systemBars)
+                        .windowInsetsPadding(chromeInsets())
                 ) {
                     if (!compact) {
                         NavRail(
@@ -337,7 +352,9 @@ fun LegendTunerApp(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.systemBars)
+                    // Keep the snackbar clear of the 64dp compact bottom navigation bar.
+                    .padding(bottom = if (compact) 64.dp else 0.dp)
+                    .windowInsetsPadding(chromeInsets())
                     .padding(horizontal = 18.dp, vertical = 12.dp)
             ) { data ->
                 Snackbar(

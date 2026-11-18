@@ -102,7 +102,7 @@ fun PickerScreen(
             Spacer(Modifier.weight(1f))
             Text(
                 "${installed.size} installed",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
                 color = Dim
             )
             Spacer(Modifier.width(10.dp))
@@ -182,14 +182,14 @@ fun PickerScreen(
                                     .border(1.dp, Line, RoundedCornerShape(7.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(status.title.monogram, color = Dim, fontSize = 10.sp)
+                                Text(status.title.monogram, color = Dim)
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(status.title.label, style = MaterialTheme.typography.bodyMedium, color = Muted)
                                 Text(
                                     "Not installed · tap to open a saved file",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = Dim
                                 )
                             }
@@ -227,7 +227,7 @@ fun PickerScreen(
         Spacer(Modifier.height(18.dp))
         Text(
             "Local only · no network permission · every write is backed up and verified",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.8.sp),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
             color = Dim
         )
         Spacer(Modifier.height(14.dp))
@@ -290,7 +290,7 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
                     Spacer(Modifier.width(8.dp))
                     Text(
                         detail,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.4.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
                         color = Dim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -377,7 +377,7 @@ fun GenericDashboardScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             config.file.displayPath,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp, lineHeight = 13.sp),
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 13.sp),
                             color = Muted
                         )
                     }
@@ -398,7 +398,7 @@ fun GenericDashboardScreen(
                 )
                 Text(
                     "Close the game before saving. ${state.activeLabel} can rewrite this file when it exits, which may undo your changes.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp, lineHeight = 14.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp),
                     color = Color(0xFFC7B99F)
                 )
             }

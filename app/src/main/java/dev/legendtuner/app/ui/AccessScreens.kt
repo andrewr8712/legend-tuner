@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -18,12 +23,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import dev.legendtuner.app.AppState
 import dev.legendtuner.app.access.GamePaths
 import dev.legendtuner.app.ui.theme.Amber
@@ -116,8 +128,7 @@ fun SetupScreen(
                 "/Android/data/${state.activeTitle?.packageName ?: "…"}/files/feral_app_support/preferences",
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 8.sp,
-                    lineHeight = 13.sp
+                                        lineHeight = 13.sp
                 ),
                 color = Muted,
                 modifier = Modifier.padding(12.dp)
@@ -151,7 +162,7 @@ fun SetupScreen(
         ) {
             Text(
                 "Before you edit: fully close ${state.activeLabel}. The game rewrites preferences when it exits. If the game is installed on a microSD card, connect with Root or Shizuku so the app can scan every volume.",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp, lineHeight = 14.sp),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp),
                 color = Color(0xFFC7B99F),
                 modifier = Modifier.padding(13.dp)
             )
@@ -159,7 +170,7 @@ fun SetupScreen(
         Spacer(Modifier.height(18.dp))
         Text(
             "NO INTERNET PERMISSION · NO ANALYTICS · UNOFFICIAL FAN TOOL",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
             color = Dim
         )
         Spacer(Modifier.height(26.dp))
@@ -178,46 +189,83 @@ fun AccessSheet(
     onPickManual: () -> Unit,
     onConnectDirect: () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val dismiss: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            if (!sheetState.isVisible) onDismiss()
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = Surface,
         contentColor = Ink,
-        dragHandle = null
+        // Reserve the navigation bar / cutout at the sheet's bottom edge so the
+        // scroll viewport never slides under the system bar.
+        contentWindowInsets = {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        }
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .widthIn(max = 760.dp)
-                .padding(horizontal = 22.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 26.dp)
-        ) {
-            Spacer(Modifier.height(16.dp))
-            Text("ACCESS & CONNECTION", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp), color = Lime)
-            Spacer(Modifier.height(5.dp))
-            Text("Choose a route", style = MaterialTheme.typography.headlineLarge, color = Ink)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Changing access does not change your config. The next connection reloads from disk.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted
-            )
-            Spacer(Modifier.height(16.dp))
-            RootCard(state, onConnectRoot)
-            Spacer(Modifier.height(10.dp))
-            ShizukuCard(state, onConnectShizuku, onRequestShizuku, onOpenShizuku)
-            Spacer(Modifier.height(10.dp))
-            ManualCard(onPickManual)
-            Spacer(Modifier.height(10.dp))
-            DirectCard(state, onConnectDirect)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "The app stores a local backup before every write. It has no network permission.",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, letterSpacing = 0.2.sp),
-                color = Dim
-            )
-        }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp)
+                    // Bound the sheet body so the scroll viewport has a finite
+                    // height; without this the column measures to its full
+                    // content height and the tail is clipped past the screen.
+                    .fillMaxHeight(0.92f)
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 22.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "ACCESS & CONNECTION",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                        color = Lime
+                    )
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = dismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Close access options", tint = Muted)
+                    }
+                }
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp)
+                        .padding(bottom = 26.dp)
+                ) {
+                    Spacer(Modifier.height(5.dp))
+                    Text("Choose a route", style = MaterialTheme.typography.headlineLarge, color = Ink)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Changing access does not change your config. The next connection reloads from disk.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    RootCard(state, onConnectRoot)
+                    Spacer(Modifier.height(10.dp))
+                    ShizukuCard(state, onConnectShizuku, onRequestShizuku, onOpenShizuku)
+                    Spacer(Modifier.height(10.dp))
+                    ManualCard(onPickManual)
+                    Spacer(Modifier.height(10.dp))
+                    DirectCard(state, onConnectDirect)
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "The app stores a local backup before every write. It has no network permission.",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
+                        color = Dim
+                    )
+                }
+            }
         }
     }
 }
@@ -338,11 +386,11 @@ private fun AccessCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(index, style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp), color = Dim)
+                    Text(index, style = MaterialTheme.typography.labelSmall, color = Dim)
                     Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) Ink else Muted)
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp), color = Dim)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Dim)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -354,7 +402,7 @@ private fun AccessCard(
                     )
                     Text(
                         status,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.7.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
                         color = if (statusLime) Lime else Dim
                     )
                 }

@@ -87,7 +87,7 @@ fun TitleEditorScreen(
                 if (state.dirty) {
                     Text(
                         "UNSAVED",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                         color = Amber,
                         modifier = Modifier
                             .border(1.dp, Amber.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
@@ -162,12 +162,12 @@ fun TitleEditorScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         if (state.dirty) "UNSAVED CHANGES" else "ALL CHANGES SAVED",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                         color = if (state.dirty) Amber else Dim
                     )
                     Text(
                         "BACKUP BEFORE EVERY WRITE",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                         color = Dim
                     )
                 }
@@ -227,13 +227,13 @@ private fun GroupCard(
         ) {
             Text(
                 group.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
                 color = Muted
             )
             Spacer(Modifier.weight(1f))
             Text(
                 "${controls.size} SETTINGS",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.6.sp),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
                 color = Dim
             )
         }
@@ -280,7 +280,7 @@ private fun ControlRow(
             if (!hasKey) {
                 Text(
                     "Not stored in this file",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall,
                     color = Dim
                 )
             }
@@ -318,7 +318,7 @@ private fun ControlInspector(
             Column(Modifier.padding(20.dp)) {
                 Text(
                     "SELECT A SETTING",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.4.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                     color = Dim
                 )
                 Spacer(Modifier.height(10.dp))
@@ -354,7 +354,7 @@ private fun ControlInspector(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "${control.group.uppercase()} · ${stateCased(control.kind)}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.2.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                     color = Lime
                 )
                 Spacer(Modifier.weight(1f))
@@ -416,8 +416,7 @@ private fun ControlInspector(
                 }",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 8.sp,
-                    letterSpacing = 0.2.sp
+                                        letterSpacing = 0.2.sp
                 ),
                 color = Dim
             )
@@ -426,9 +425,8 @@ private fun ControlInspector(
                 Text(
                     "Stored value: ${current ?: "—"}",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 8.sp
-                    ),
+                        fontFamily = FontFamily.Monospace
+                        ),
                     color = Dim
                 )
             }
@@ -471,7 +469,7 @@ private fun FamilyChip(
             Spacer(Modifier.width(7.dp))
             Text(
                 label.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.8.sp),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                 color = if (selected) Ink else Muted,
                 maxLines = 1
             )
@@ -528,7 +526,7 @@ private fun Notice(text: String) {
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp, lineHeight = 14.sp),
+            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp),
             color = Color(0xFFC7B99F),
             modifier = Modifier.padding(11.dp)
         )

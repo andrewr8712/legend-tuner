@@ -3,12 +3,15 @@ package dev.legendtuner.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imeNestedScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -33,6 +36,7 @@ import dev.legendtuner.app.ui.theme.Muted
 import dev.legendtuner.app.ui.theme.Red
 import dev.legendtuner.app.ui.theme.Surface
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RawXmlScreen(
     state: AppState,
@@ -42,7 +46,15 @@ fun RawXmlScreen(
     onReload: () -> Unit,
     onOpenAccess: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+            // The keyboard shrinks the editor instead of covering the XML; the
+            // nested-scroll modifier keeps the caret visible while typing.
+            .imePadding()
+            .imeNestedScroll()
+    ) {
         PageHeader(
             crumb = "Config Tuner / Raw XML",
             title = "Raw XML",
@@ -89,12 +101,12 @@ fun RawXmlScreen(
                     ) {
                         Text(
                             "preferences · UTF-8",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = Dim
                         )
                         Text(
                             "${state.rawXml.length} chars",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, fontSize = 8.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = Dim
                         )
                     }
@@ -124,7 +136,7 @@ fun RawXmlScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             "Edits are parsed and validated before they replace the draft. Save still writes to the game file; use Backups if you need to roll back.",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, letterSpacing = 0.2.sp),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
             color = Dim,
             modifier = Modifier.padding(bottom = 12.dp)
         )

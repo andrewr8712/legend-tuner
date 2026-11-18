@@ -79,7 +79,7 @@ fun BackupsScreen(
                 "A backup is written before every save, restore and manual write. " +
                     "The 12 most recent snapshots for ${state.activeLabel} are kept. " +
                     "Restoring also backs up the current file first.",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.5.sp, lineHeight = 15.sp),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp),
                 color = Muted,
                 modifier = Modifier.padding(13.dp)
             )
@@ -193,8 +193,7 @@ private fun BackupRow(
                     "${backup.displaySize()} · ${backup.name}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 8.sp,
-                        letterSpacing = 0.sp
+                                                letterSpacing = 0.sp
                     ),
                     color = Dim,
                     maxLines = 1
