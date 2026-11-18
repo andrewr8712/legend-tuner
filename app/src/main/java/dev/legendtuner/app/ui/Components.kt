@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +23,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,16 +60,13 @@ import dev.legendtuner.app.data.SettingScope
 import dev.legendtuner.app.data.SettingType
 import dev.legendtuner.app.ui.theme.Amber
 import dev.legendtuner.app.ui.theme.Bg
-import dev.legendtuner.app.ui.theme.BgElevated
 import dev.legendtuner.app.ui.theme.Dim
 import dev.legendtuner.app.ui.theme.Ink
 import dev.legendtuner.app.ui.theme.Lime
 import dev.legendtuner.app.ui.theme.Line
 import dev.legendtuner.app.ui.theme.LineSoft
 import dev.legendtuner.app.ui.theme.Muted
-import dev.legendtuner.app.ui.theme.Surface
 import dev.legendtuner.app.ui.theme.SurfaceHigh
-import dev.legendtuner.app.ui.theme.SurfaceHighest
 
 enum class AppDestination(val label: String, val icon: ImageVector) {
     DASHBOARD("Dashboard", LegendIcons.Dashboard),
@@ -111,77 +118,92 @@ fun NavRail(
     editorLabel: String = "Graphics",
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .width(86.dp)
-            .fillMaxHeight()
-            .background(Color(0x66070908))
-            .border(width = 1.dp, color = LineSoft, shape = RoundedCornerShape(0.dp))
-            .padding(top = 18.dp, bottom = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Lime)
-                .clickable(onClick = onMonogramClick)
-                .semantics {
-                    contentDescription = "Choose another game"
-                    role = Role.Button
-                },
-            contentAlignment = Alignment.Center
+    val colors = NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    // NavigationRail's own container is 80dp wide and applies the 56x32dp
+    // active indicator itself; the monogram header and the access-mode dot are
+    // app-specific content slots.
+    Box(modifier.fillMaxHeight()) {
+        NavigationRail(
+            modifier = Modifier.fillMaxHeight(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            // The shell already applies chromeInsets() to the whole window.
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            header = {
+                Box(
+                    Modifier
+                        .padding(top = 8.dp, bottom = 4.dp)
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable(onClick = onMonogramClick)
+                        .semantics {
+                            contentDescription = "Choose another game"
+                            role = Role.Button
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        monogram,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         ) {
-            Text(
-                monogram,
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 15.sp),
-                color = Color(0xFF11150B),
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        destinations.forEach { destination ->
-            val active = destination == selected
-            val label = if (destination == AppDestination.EDITOR) editorLabel else destination.label
+            destinations.forEach { destination ->
+                val active = destination == selected
+                val label = if (destination == AppDestination.EDITOR) editorLabel else destination.label
+                NavigationRailItem(
+                    selected = active,
+                    onClick = { onSelect(destination) },
+                    icon = {
+                        // The item label carries the name for accessibility.
+                        Icon(destination.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    },
+                    label = {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = colors
+                )
+            }
+            Spacer(Modifier.weight(1f))
             Column(
-                Modifier
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (active) SurfaceHighest else Color.Transparent)
-                    .clickable { onSelect(destination) }
-                    .padding(vertical = 10.dp),
+                Modifier.padding(bottom = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    destination.icon,
-                    contentDescription = label,
-                    tint = if (active) Lime else Dim,
-                    modifier = Modifier.size(19.dp)
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (mode != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                 )
                 Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.3.sp),
-                    color = if (active) Lime else Dim,
-                    maxLines = 1
+                    mode?.label?.uppercase() ?: "SETUP",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(if (mode != null) Lime else Dim)
-            )
-            Text(
-                mode?.label?.uppercase() ?: "SETUP",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
-                color = Dim
-            )
-        }
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+        )
     }
 }
 
@@ -193,40 +215,38 @@ fun CompactNav(
     editorLabel: String = "Graphics",
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .background(Color(0xF2070908))
-            .border(width = 1.dp, color = LineSoft)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val colors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    // NavigationBar is 80dp tall with a 32dp indicator and labelMedium labels.
+    NavigationBar(
+        modifier = modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0, 0, 0, 0)
     ) {
         destinations.forEach { destination ->
-            val active = destination == selected
             val label = if (destination == AppDestination.EDITOR) editorLabel else destination.label
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelect(destination) }
-                    .padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Icon(
-                    destination.icon,
-                    contentDescription = label,
-                    tint = if (active) Lime else Dim,
-                    modifier = Modifier.size(19.dp)
-                )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (active) Lime else Dim,
-                    maxLines = 1
-                )
-            }
+            NavigationBarItem(
+                selected = destination == selected,
+                onClick = { onSelect(destination) },
+                icon = {
+                    Icon(destination.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                },
+                label = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = colors
+            )
         }
     }
 }
@@ -234,14 +254,14 @@ fun CompactNav(
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
-    color: Color = Surface,
-    borderColor: Color = Line,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier,
         color = color,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, borderColor),
         tonalElevation = 0.dp
     ) {
@@ -275,16 +295,16 @@ fun PageHeader(
             }
             Surface(
                 onClick = onSettings,
-                shape = RoundedCornerShape(8.dp),
-                color = BgElevated,
-                border = BorderStroke(1.dp, Line)
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Icon(LegendIcons.Settings, null, tint = Muted, modifier = Modifier.size(13.dp))
+                    Icon(LegendIcons.Settings, null, tint = Muted, modifier = Modifier.size(16.dp))
                     Text("Access", style = MaterialTheme.typography.labelSmall, color = Muted)
                 }
             }
@@ -309,9 +329,9 @@ fun PageHeader(
 fun ModeChip(mode: AccessMode) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(Lime.copy(alpha = 0.07f))
-            .border(1.dp, Lime.copy(alpha = 0.28f), RoundedCornerShape(7.dp))
+            .border(1.dp, Lime.copy(alpha = 0.28f), MaterialTheme.shapes.extraSmall)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -329,9 +349,13 @@ fun ModeChip(mode: AccessMode) {
 fun StatusChip(text: String, lime: Boolean = true) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(7.dp))
-            .background(if (lime) Lime.copy(alpha = 0.07f) else BgElevated)
-            .border(1.dp, if (lime) Lime.copy(alpha = 0.26f) else Line, RoundedCornerShape(7.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(if (lime) Lime.copy(alpha = 0.07f) else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(
+                1.dp,
+                if (lime) Lime.copy(alpha = 0.26f) else MaterialTheme.colorScheme.outline,
+                MaterialTheme.shapes.extraSmall
+            )
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -357,8 +381,8 @@ fun LegendButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        color = if (enabled) Lime else SurfaceHighest,
-        shape = RoundedCornerShape(11.dp)
+        color = if (enabled) Lime else MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = MaterialTheme.shapes.small
     ) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -387,9 +411,9 @@ fun GhostButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        color = BgElevated,
-        shape = RoundedCornerShape(9.dp),
-        border = BorderStroke(1.dp, Line)
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -435,8 +459,10 @@ fun SettingRow(
     Row(
         Modifier
             .fillMaxWidth()
+            // M3 list-item minimum height; the row still grows with text scaling.
+            .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 11.dp),
+            .padding(horizontal = 15.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -460,7 +486,12 @@ fun SettingRow(
             color = if (def.type == SettingType.LEVEL && (rawValue ?: 0) >= 2) Lime else Muted
         )
         Spacer(Modifier.width(7.dp))
-        Text("›", color = Dim, fontSize = 16.sp)
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -473,7 +504,7 @@ fun PerformanceBars(cost: Int, max: Int = 5) {
                     .width(23.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(if (index < cost) Lime else SurfaceHighest)
+                    .background(if (index < cost) Lime else MaterialTheme.colorScheme.surfaceContainerHighest)
             )
         }
     }
