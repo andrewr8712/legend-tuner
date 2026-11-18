@@ -12,13 +12,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,14 +45,10 @@ import dev.legendtuner.app.AppState
 import dev.legendtuner.app.TitleStatus
 import dev.legendtuner.app.data.FeralTitle
 import dev.legendtuner.app.ui.theme.Amber
-import dev.legendtuner.app.ui.theme.BgElevated
 import dev.legendtuner.app.ui.theme.Dim
 import dev.legendtuner.app.ui.theme.Ink
 import dev.legendtuner.app.ui.theme.Lime
-import dev.legendtuner.app.ui.theme.Line
 import dev.legendtuner.app.ui.theme.Muted
-import dev.legendtuner.app.ui.theme.Surface as SurfaceColor
-import dev.legendtuner.app.ui.theme.SurfaceHigh
 
 @Composable
 fun PickerScreen(
@@ -155,72 +157,100 @@ fun PickerScreen(
                 color = Muted
             )
             Spacer(Modifier.height(8.dp))
-            Surface(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                color = BgElevated,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Line)
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column {
                     missing.forEachIndexed { index, status ->
-                        Row(
-                            Modifier
+                        ListItem(
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("missing-${status.title.id}")
                                 .clickable { onOpenMissing(status.title) }
                                 .semantics {
                                     contentDescription = "Open saved ${status.title.label} preferences file"
                                     role = Role.Button
+                                },
+                            leadingContent = {
+                                Box(
+                                    Modifier
+                                        .size(26.dp)
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outlineVariant,
+                                            MaterialTheme.shapes.extraSmall
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(status.title.monogram, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                .padding(horizontal = 15.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(26.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .border(1.dp, Line, RoundedCornerShape(7.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(status.title.monogram, color = Dim)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(status.title.label, style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            },
+                            headlineContent = {
+                                Text(
+                                    status.title.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            supportingContent = {
                                 Text(
                                     "Not installed · tap to open a saved file",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Dim
+                                    color = MaterialTheme.colorScheme.outline
                                 )
-                            }
-                            StatusChip("Not installed", lime = false)
+                            },
+                            trailingContent = { StatusChip("Not installed", lime = false) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                        if (index != missing.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 53.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
                         }
-                        if (index != missing.lastIndex) DividerLine(Modifier.padding(start = 53.dp))
                     }
                 }
             }
         }
 
         Spacer(Modifier.height(10.dp))
-        Surface(
+        Card(
             onClick = onOpenFile,
-            modifier = Modifier.fillMaxWidth().testTag("open-file"),
-            color = BgElevated,
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, Line)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .testTag("open-file"),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     Modifier
                         .size(26.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .border(1.dp, Line, RoundedCornerShape(7.dp)),
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant,
+                            MaterialTheme.shapes.extraSmall
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("+", color = Ink, fontSize = 15.sp)
+                    Text("+", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text("Open a preferences file…", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(
+                    "Open a preferences file…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -238,25 +268,32 @@ fun PickerScreen(
 private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Unit) {
     val ready = status.readable
     val title = status.title
+    val scheme = MaterialTheme.colorScheme
     val detail = when {
         title.titleCatalog != null -> "${title.titleCatalog.controls.size} controls"
         title.legacyGuided -> "Guided + raw XML"
         else -> "Raw XML"
     }
 
-    Surface(
+    Card(
         onClick = onClick,
-        modifier = modifier.testTag("title-${title.id}").semantics(mergeDescendants = true) {
-            contentDescription = buildString {
-                append(title.label)
-                append(if (ready) ", ready. " else ", installed, setup needed. ")
-                append(detail)
-            }
-            role = Role.Button
-        },
-        color = SurfaceColor,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (ready) Lime.copy(alpha = 0.22f) else Line)
+        modifier = modifier
+            .heightIn(min = 64.dp)
+            .testTag("title-${title.id}")
+            .semantics(mergeDescendants = true) {
+                contentDescription = buildString {
+                    append(title.label)
+                    append(if (ready) ", ready. " else ", installed, setup needed. ")
+                    append(detail)
+                }
+                role = Role.Button
+            },
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+        border = BorderStroke(
+            1.dp,
+            if (ready) scheme.primary.copy(alpha = 0.38f) else scheme.outlineVariant
+        )
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -265,14 +302,18 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
             Box(
                 Modifier
                     .size(38.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .border(1.dp, if (ready) Lime else Line, RoundedCornerShape(9.dp)),
+                    .clip(MaterialTheme.shapes.small)
+                    .border(
+                        1.dp,
+                        if (ready) scheme.primary else scheme.outlineVariant,
+                        MaterialTheme.shapes.small
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     title.monogram,
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 15.sp),
-                    color = if (ready) Lime else Muted
+                    color = if (ready) scheme.primary else scheme.onSurfaceVariant
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -280,7 +321,7 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
                 Text(
                     title.label,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                    color = Ink,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -291,14 +332,14 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
                     Text(
                         detail,
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
-                        color = Dim,
+                        color = scheme.outline,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             Spacer(Modifier.width(6.dp))
-            Text("›", color = Dim, fontSize = 17.sp)
+            Text("›", color = scheme.outline, fontSize = 17.sp)
         }
     }
 }
