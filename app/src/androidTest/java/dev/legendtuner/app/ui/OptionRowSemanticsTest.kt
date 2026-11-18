@@ -109,7 +109,7 @@ class OptionRowSemanticsTest {
     }
 
     @Test
-    fun `each row is a radio button that publishes its selection`() {
+    fun each_row_is_a_radio_button_that_publishes_its_selection() {
         compose.setContent {
             LegendTunerTheme {
                 OptionRows(selectedId = "balanced", onSelect = {})
@@ -124,7 +124,7 @@ class OptionRowSemanticsTest {
     }
 
     @Test
-    fun `selecting a row moves the selection and fires the callback once`() {
+    fun selecting_a_row_moves_the_selection_and_fires_the_callback_once() {
         var selected by mutableStateOf("balanced")
         val clicks = options.associate { it.id to 0 }.toMutableMap()
         compose.setContent {
@@ -150,7 +150,7 @@ class OptionRowSemanticsTest {
     }
 
     @Test
-    fun `every row meets the 48dp minimum touch target`() {
+    fun every_row_meets_the_48dp_minimum_touch_target() {
         val minPx = with(compose.density) { 48.dp.toPx() }
         compose.setContent {
             LegendTunerTheme {
@@ -172,7 +172,7 @@ class OptionRowSemanticsTest {
     }
 
     @Test
-    fun `the row announces the option label and not just the glyph`() {
+    fun the_row_announces_the_option_label_and_not_just_the_glyph() {
         compose.setContent {
             LegendTunerTheme {
                 OptionRows(selectedId = "balanced", onSelect = {})

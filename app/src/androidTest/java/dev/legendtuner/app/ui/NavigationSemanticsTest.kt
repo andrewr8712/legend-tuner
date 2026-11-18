@@ -92,7 +92,7 @@ class NavigationSemanticsTest {
     }
 
     @Test
-    fun `each destination exposes a selected or not selected state`() {
+    fun each_destination_exposes_a_selected_or_not_selected_state() {
         var selected by mutableStateOf("library")
         compose.setContent {
             LegendTunerTheme {
@@ -117,7 +117,7 @@ class NavigationSemanticsTest {
     }
 
     @Test
-    fun `tapping a destination invokes its callback exactly once`() {
+    fun tapping_a_destination_invokes_its_callback_exactly_once() {
         val clicks = destinations.associate { it.id to 0 }.toMutableMap()
         var selected by mutableStateOf("library")
         compose.setContent {
@@ -141,7 +141,7 @@ class NavigationSemanticsTest {
     }
 
     @Test
-    fun `every destination meets the 48dp minimum touch target`() {
+    fun every_destination_meets_the_48dp_minimum_touch_target() {
         val minPx = with(compose.density) { 48.dp.toPx() }
         compose.setContent {
             LegendTunerTheme {
@@ -166,7 +166,7 @@ class NavigationSemanticsTest {
     }
 
     @Test
-    fun `bar labels are set in the theme labelMedium role not a literal`() {
+    fun bar_labels_are_set_in_the_theme_labelmedium_role_not_a_literal() {
         var labelStyle: TextStyle? = null
         compose.setContent {
             LegendTunerTheme {
