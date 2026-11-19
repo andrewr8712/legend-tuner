@@ -436,8 +436,11 @@ object AlienIsolationCatalog {
             listOf(ControlChoice("0", "Off"), ControlChoice("1", "On"))
         )
 
-    private fun ladder(key: String, label: String, description: String, group: String = IMAGE) =
-        Control(key, label, description, group, ControlKind.CHOICE, qualityLadder())
+    private fun ladder(
+        key: String, label: String, description: String,
+        group: String = IMAGE, note: String? = null
+    ) =
+        Control(key, label, description, group, ControlKind.CHOICE, qualityLadder(), note = note)
 
     val catalog = TitleCatalog(
         groups = listOf(IMAGE, EFFECTS, DISPLAY),
@@ -455,6 +458,11 @@ object AlienIsolationCatalog {
             ladder(
                 "VideoSetting_ShadowMapResolution", "Shadow Map Resolution",
                 "Adjust the resolution of shadow maps. Texel density of the shadow atlas; the main shadow cost multiplier."
+            ),
+            ladder(
+                "VideoSetting_Level of Detail", "Level of Detail",
+                "Adjust level of detail in game. Distance at which props, debris and set dressing swap to lower-detail meshes.",
+                note = "Per-setting maximum unverified — the game may clamp or rewrite the stored index. Higher values raise load on storage and CPU."
             ),
             toggle(
                 "VideoSetting_Planar Reflections", "Planar Reflections",
