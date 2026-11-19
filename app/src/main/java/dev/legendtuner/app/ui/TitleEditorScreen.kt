@@ -424,112 +424,171 @@ private fun ControlInspector(
         val effectiveCurrent = control.effectiveToken(current)
         val ladder = control.triple && exists && current == null
 
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(18.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${control.group.uppercase()} · ${stateCased(control.kind)}",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = Lime
-                )
-                Spacer(Modifier.weight(1f))
-                if (showInlineClose) {
-                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close setting details", tint = Dim)
+        // The stored key/value block is the tail of the panel. If it rides inside the
+        // scrolling body it ends up sheared at the fold at large font scales (2.0),
+        // which reads as truncated text. In the docked panel it is pinned below the
+        // scroll viewport instead, so it is always rendered whole; the options above
+        // keep the full remaining height and stay scrollable.
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = 18.dp,
+                        top = 18.dp,
+                        end = 18.dp,
+                        bottom = if (embedded) 18.dp else 0.dp
+                    )
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${control.group.uppercase()} · ${stateCased(control.kind)}",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = Lime
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (showInlineClose) {
+                        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Close setting details", tint = Dim)
+                        }
                     }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(control.label, style = MaterialTheme.typography.headlineMedium, color = Ink)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                control.description,
-                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
-                color = Muted
-            )
-            Spacer(Modifier.height(16.dp))
-
-            if (!exists) {
-                Notice(
-                    "This title does not store a value for this setting on this device. Config Tuner will not create one."
-                )
-            } else if (ladder) {
+                Spacer(Modifier.height(10.dp))
+                Text(control.label, style = MaterialTheme.typography.headlineMedium, color = Ink)
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    raw ?: "—",
-                    style = MaterialTheme.typography.bodyMedium,
+                    control.description,
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
                     color = Muted
                 )
-                Spacer(Modifier.height(10.dp))
-                Notice(
-                    "This key stores three different values — a preset ladder, not one number. Editing it here would corrupt the ladder, so it stays read-only."
-                )
-            } else {
-                when (control.kind) {
-                    ControlKind.STEPPER -> Stepper(control, current, onUpdate)
-                    ControlKind.READONLY -> Text(
-                        current ?: "—",
-                        style = MaterialTheme.typography.bodySmall,
+                Spacer(Modifier.height(16.dp))
+
+                if (!exists) {
+                    Notice(
+                        "This title does not store a value for this setting on this device. Config Tuner will not create one."
+                    )
+                } else if (ladder) {
+                    Text(
+                        raw ?: "—",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = Muted
                     )
-                    else -> {
-                        // A stored token outside the menu options leaves every row
-                        // unselected, which reads as a broken control. Say what the
-                        // file holds first; the row is read-only by construction
-                        // (no onClick, no selectable) so it can never write.
-                        val offList = if (exists) offListCurrent(control, current) else null
-                        if (offList != null) {
-                            Text(
-                                "Current: $offList — not one of the game's menu options. " +
-                                    "Nothing is written until you choose one.",
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
-                                color = Amber,
-                                modifier = Modifier.testTag("off-list-current")
-                            )
-                            Spacer(Modifier.height(10.dp))
-                        }
-                        control.choices.forEach { choice ->
-                            ChoiceRow(
-                                label = choice.label,
-                                selected = choice.token.equals(effectiveCurrent, ignoreCase = true),
-                                onClick = { onUpdate(control, choice.token) }
-                            )
-                            Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Notice(
+                        "This key stores three different values — a preset ladder, not one number. Editing it here would corrupt the ladder, so it stays read-only."
+                    )
+                } else {
+                    when (control.kind) {
+                        ControlKind.STEPPER -> Stepper(control, current, onUpdate)
+                        ControlKind.READONLY -> Text(
+                            current ?: "—",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted
+                        )
+                        else -> {
+                            // A stored token outside the menu options leaves every row
+                            // unselected, which reads as a broken control. Say what the
+                            // file holds first; the row is read-only by construction
+                            // (no onClick, no selectable) so it can never write.
+                            val offList = if (exists) offListCurrent(control, current) else null
+                            if (offList != null) {
+                                Text(
+                                    "Current: $offList — not one of the game's menu options. " +
+                                        "Nothing is written until you choose one.",
+                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                                    color = Amber,
+                                    modifier = Modifier.testTag("off-list-current")
+                                )
+                                Spacer(Modifier.height(10.dp))
+                            }
+                            control.choices.forEach { choice ->
+                                ChoiceRow(
+                                    label = choice.label,
+                                    selected = choice.token.equals(effectiveCurrent, ignoreCase = true),
+                                    onClick = { onUpdate(control, choice.token) }
+                                )
+                                Spacer(Modifier.height(4.dp))
+                            }
                         }
                     }
                 }
+
+                control.note?.let { note ->
+                    Spacer(Modifier.height(12.dp))
+                    Notice(note)
+                }
+
+                if (embedded) {
+                    // Inside the compact sheet the whole panel is one scroll surface,
+                    // so the block keeps its place at the end of the body.
+                    StoredFootprint(
+                        control = control,
+                        catalog = catalog,
+                        current = current,
+                        exists = exists,
+                        modifier = Modifier.padding(top = 16.dp)
+                    )
+                } else {
+                    // Breathing room so the last option row can be scrolled clear of
+                    // the pinned footer rather than hugging it at the fold.
+                    Spacer(Modifier.height(18.dp))
+                }
             }
 
-            control.note?.let { note ->
-                Spacer(Modifier.height(12.dp))
-                Notice(note)
+            if (!embedded) {
+                DividerLine()
+                StoredFootprint(
+                    control = control,
+                    catalog = catalog,
+                    current = current,
+                    exists = exists,
+                    modifier = Modifier.padding(
+                        start = 18.dp,
+                        end = 18.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    )
+                )
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(16.dp))
+/**
+ * The read-only "what the file actually holds" tail: the registry key and its stored
+ * token. Rendered whole — never split across a scroll fold.
+ */
+@Composable
+private fun StoredFootprint(
+    control: Control,
+    catalog: TitleCatalog,
+    current: String?,
+    exists: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier) {
+        Text(
+            "Stored key: ${
+                if (control.kind == ControlKind.RESOLUTION) "${control.widthKey} / ${control.heightKey}"
+                else catalog.keyFor(control)
+            }",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 0.2.sp
+            ),
+            color = Dim
+        )
+        if (exists) {
+            Spacer(Modifier.height(6.dp))
             Text(
-                "Stored key: ${
-                    if (control.kind == ControlKind.RESOLUTION) "${control.widthKey} / ${control.heightKey}"
-                    else catalog.keyFor(control)
-                }",
+                "Stored value: ${current ?: "—"}",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                                        letterSpacing = 0.2.sp
+                    fontFamily = FontFamily.Monospace
                 ),
                 color = Dim
             )
-            if (exists) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Stored value: ${current ?: "—"}",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace
-                        ),
-                    color = Dim
-                )
-            }
         }
     }
 }
