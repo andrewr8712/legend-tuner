@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -197,13 +197,15 @@ fun NavRail(
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    // The M3 rail is 80dp wide: a two-word mode such as
-                    // "MANUAL FILE" must wrap inside it instead of running off
-                    // the screen edge as it did at 86dp with an 8sp label.
+                    // The rail is intrinsically sized, so the status must not be
+                    // capped to a fixed dp: a 64dp cap could not hold "MANUAL"
+                    // at all (61dp at font scale 1.3, ~120dp at 2.0) and Compose
+                    // hard-broke the word into MAN/UAL. Left uncapped, the status
+                    // measures its own line, the rail grows to match, and words
+                    // wrap only at the space.
                     maxLines = 2,
-                    modifier = Modifier
-                        .widthIn(max = 64.dp)
-                        .padding(horizontal = 2.dp)
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
         }
@@ -295,16 +297,25 @@ fun PageHeader(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Column(Modifier.fillMaxWidth()) {
+        // The crumb takes the weight, not the gap after it: unweighted, it was
+        // measured first and claimed its full intrinsic width, so the mode chip
+        // and the Access button were left with the crumbs (46px for the whole
+        // "Access" label at font scale 2.0). Weighted, the trailing controls
+        // measure at their natural size and the crumb wraps inside what is
+        // left. heightIn, not height: a fixed 30dp row cannot grow with the
+        // scaled label.
         Row(
-            Modifier.fillMaxWidth().height(30.dp),
+            Modifier.fillMaxWidth().heightIn(min = 30.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 crumb.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                color = Dim
+                color = Dim,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
             )
-            Spacer(Modifier.weight(1f))
             if (mode != null) {
                 ModeChip(mode)
                 Spacer(Modifier.width(8.dp))
@@ -321,7 +332,13 @@ fun PageHeader(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(LegendIcons.Settings, null, tint = Muted, modifier = Modifier.size(16.dp))
-                    Text("Access", style = MaterialTheme.typography.labelSmall, color = Muted)
+                    Text(
+                        "Access",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Muted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -356,7 +373,9 @@ fun ModeChip(mode: AccessMode) {
         Text(
             mode.label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-            color = Lime
+            color = Lime,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
