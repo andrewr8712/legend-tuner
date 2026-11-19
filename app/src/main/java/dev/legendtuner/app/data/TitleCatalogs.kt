@@ -434,7 +434,7 @@ object HitmanAbsolutionCatalog {
             Control("Tessellation", "Tessellation", "Extra geometry detail on selected surfaces and props.", GRAPHICS, ControlKind.TOGGLE, intToggle()),
             Control("TextureFilter", "Texture filtering", "Anisotropic filtering level for textures seen at grazing angles such as roads.", GRAPHICS, ControlKind.CHOICE, intLevels(3), note = TIERS),
             Control("TextureResolution", "Texture resolution", "Texture memory budget and the resulting texture resolution.", GRAPHICS, ControlKind.CHOICE, listOf(ControlChoice("0", "Low"), ControlChoice("1", "Medium"), ControlChoice("2", "High"))),
-            Control("ResolutionScalingMultiplier", "Resolution scale", "Internal render scale multiplier applied before the final upscale.", GRAPHICS, ControlKind.CHOICE, scaling),
+            Control("ResolutionScalingMultiplier", "Resolution scale", "Internal render scale multiplier applied before the final upscale.", GRAPHICS, ControlKind.CHOICE, scaling, absolutePath = SETUP),
 
             Control(
                 "Enabled", "Motion aim",
@@ -459,8 +459,8 @@ object HitmanAbsolutionCatalog {
             ),
 
             Control("FrameRateLimit", "Frame cap", "Main frame-rate limit used by the engine during normal play.", PERFORMANCE, ControlKind.CHOICE, fpsChoices(), absolutePath = SETUP, ignoreSuffix = true),
-            Control("IdleFPS", "Idle frame cap", "Frame cap used in menus and while the game is otherwise idle.", PERFORMANCE, ControlKind.CHOICE, fpsChoices(), absolutePath = ROOT, ignoreSuffix = true),
-            Control("ResponsiveFPS", "Responsive frame cap", "Frame cap used while the camera is active or the player is moving.", PERFORMANCE, ControlKind.CHOICE, fpsChoices(), absolutePath = ROOT, ignoreSuffix = true),
+            Control("IdleFPS", "Idle frame cap", "Frame cap used in menus and while the game is otherwise idle.", PERFORMANCE, ControlKind.CHOICE, fpsChoices(), absolutePath = SETUP),
+            Control("ResponsiveFPS", "Responsive frame cap", "Frame cap used while the camera is active or the player is moving.", PERFORMANCE, ControlKind.CHOICE, fpsChoices(), absolutePath = SETUP),
             Control("EnableFramerateManager", "Dynamic frame-rate manager", "Switch between the idle and responsive frame caps automatically.", PERFORMANCE, ControlKind.TOGGLE, intToggle(), absolutePath = D3D_CONFIG, ignoreSuffix = true),
             Control("VulkanUseSeparateSubmitThread", "Separate Vulkan submit thread", "Submit rendering work from a dedicated thread to improve frame pacing.", PERFORMANCE, ControlKind.TOGGLE, intToggle(), absolutePath = D3D_CONFIG, ignoreSuffix = true)
         )
