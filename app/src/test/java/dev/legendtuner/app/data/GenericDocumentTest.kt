@@ -280,6 +280,76 @@ class GenericDocumentTest {
     }
 
     @Test
+    fun laraGolFixedScreenHeightResolvesFromTheFeralSetupBlockInEveryFamily() {
+        val title = FeralTitles.ALL.first { it.id == "lara-croft-gol" }
+        val catalog = title.titleCatalog!!
+        val root = title.valueRoot!!
+        val control = catalog.find("FixedScreenHeight")
+        assertNotNull("Guardian of Light must expose render height", control)
+        val doc = load("lara-croft-gol-preferences-sample.xml")
+
+        val setup = listOf(
+            "HKEY_CURRENT_USER", "Software", "Feral Interactive",
+            "Lara Croft and the Guardian of Light", "Setup"
+        )
+        // FixedScreenHeight is an engine/display key: it lives in the Feral Setup root, not in a
+        // Crystal Dynamics preset block, so it must resolve the same way under all four families.
+        listOf("graphics", "battery", "performance", "plus").forEach { id ->
+            val scoped = catalog.withFamily(catalog.family(id))
+            assertEquals(
+                "FixedScreenHeight under $id must resolve from the Feral Setup root",
+                setup,
+                TitleCatalogEngine.targetPath(root, scoped, control!!)
+            )
+            assertEquals(
+                "FixedScreenHeight under $id",
+                "1080",
+                TitleCatalogEngine.value(doc, root, scoped, control)?.text
+            )
+        }
+    }
+
+    @Test
+    fun laraTooSetupKeysResolveFromTheFeralSetupBlockWhileFpsStaysPerFamily() {
+        val title = FeralTitles.ALL.first { it.id == "lara-croft-too" }
+        val catalog = title.titleCatalog!!
+        val root = title.valueRoot!!
+        val advanced = catalog.find("EnableAdvancedGraphicsOption")
+        val height = catalog.find("FixedScreenHeight")
+        val fps = catalog.find("MaxFramesPerSecond")
+        assertNotNull("Temple of Osiris must expose the advanced options toggle", advanced)
+        assertNotNull("Temple of Osiris must expose render height", height)
+        assertNotNull("Temple of Osiris must expose the frame limiter", fps)
+        val doc = load("lara-croft-too-preferences-sample.xml")
+
+        val setup = listOf(
+            "HKEY_CURRENT_USER", "Software", "Feral Interactive",
+            "Lara Croft and the Temple of Osiris", "Setup"
+        )
+        // Setup keys are family-independent; the frame limiter keeps reading its preset block.
+        val caps = mapOf("graphics" to "30", "performance" to "60", "battery" to "30")
+        caps.forEach { (id, cap) ->
+            val scoped = catalog.withFamily(catalog.family(id))
+            assertEquals(
+                "EnableAdvancedGraphicsOption under $id must resolve from the Feral Setup root",
+                setup,
+                TitleCatalogEngine.targetPath(root, scoped, advanced!!)
+            )
+            assertEquals("EnableAdvancedGraphicsOption under $id", "0",
+                TitleCatalogEngine.value(doc, root, scoped, advanced)?.text)
+            assertEquals(
+                "FixedScreenHeight under $id must resolve from the Feral Setup root",
+                setup,
+                TitleCatalogEngine.targetPath(root, scoped, height!!)
+            )
+            assertEquals("FixedScreenHeight under $id", "1080",
+                TitleCatalogEngine.value(doc, root, scoped, height)?.text)
+            assertEquals("MaxFramesPerSecond under $id", cap,
+                TitleCatalogEngine.value(doc, root, scoped, fps!!)?.text)
+        }
+    }
+
+    @Test
     fun writeNeverCreatesAMissingKey() {
         val title = FeralTitles.ALL.first { it.id == "alien-isolation" }
         val catalog = title.titleCatalog!!

@@ -3,8 +3,14 @@
 > **Status:** implemented as `LaraGolCatalog`; rows below are the shipped controls.
 
 Platform: Android; game version 1.2.7 (`com.feralinteractive.laracroftgol_android`), TB520FU dump.
-Root: `HKEY_CURRENT_USER/Software/Feral Interactive/Lara Croft and the Guardian of Light/Setup`.
-Model: `None` — flat integers; `GraphicsPreset` is an integer index.
+Roots: the quality controls live in `HKEY_CURRENT_USER/Software/Crystal Dynamics/Lara Croft and the
+Guardian of Light/Graphics`, under four preset blocks (`BatterySaverPreset`, `GraphicsPreset`,
+`PerformancePlusPreset`, `PerformancePreset`). Engine/display keys (`FixedScreenHeight`,
+`FullScreen`, `ScreenW`, `ScreenH`) live in
+`HKEY_CURRENT_USER/Software/Feral Interactive/Lara Croft and the Guardian of Light/Setup`.
+
+The parent `Graphics/GraphicsPreset` integer reads `0` in this fixture, but nothing selects the
+active block — `TitleCatalog.familySelector` is null — so that index is **provisional**.
 
 **Labels and option words are in the APK** (`Localizable_Game.strings`, the Setup dialog strings
 `LaraCroftGoL.Override.051xx`). Labels marked ✓ are the game's own; descriptions are authored — the
@@ -23,7 +29,7 @@ dialog has no per-setting tooltips.
 | `EnableFullscreenEffects` | Enable fullscreen effects ✓ | Full-screen post effects: colour grade, bloom and similar passes. | `1` |
 | `MaxFramesPerSecond` | Frame rate cap | Engine cap; the dynamic resolution target is separate. | `60` |
 | `DRSFPSTarget` | Dynamic resolution target | Frame rate the dynamic resolution scaler aims for. | `120` |
-| `GraphicsPreset` | Quality preset | Integer index written by the preset picker; the individual keys are what the renderer reads. | `0` |
+| `GraphicsPreset` | Quality preset (inventory, not a shipped control) | Integer index written by the preset picker; the individual keys are what the renderer reads. `LaraGolCatalog` does not expose it as a control. | `0` (provisional) |
 | `FixedScreenHeight` | Render height | Internal vertical resolution. | `1080` |
 | `ScreenW` / `ScreenH` | Display | Reported backbuffer size. | `1728 × 1080` |
 

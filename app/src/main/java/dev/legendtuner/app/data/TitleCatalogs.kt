@@ -821,6 +821,10 @@ object LaraGolCatalog {
     private const val IMAGE = "Image quality"
     private const val EFFECTS = "Effects"
     private const val DISPLAY = "Display"
+    private val SETUP = listOf(
+        "HKEY_CURRENT_USER", "Software", "Feral Interactive",
+        "Lara Croft and the Guardian of Light", "Setup"
+    )
 
     val catalog = TitleCatalog(
         groups = listOf(IMAGE, EFFECTS, DISPLAY),
@@ -885,7 +889,8 @@ object LaraGolCatalog {
             Control(
                 "FixedScreenHeight", "Render height",
                 "Internal vertical resolution. The panel is 2K; lower values raise frame rate at the cost of sharpness.",
-                DISPLAY, ControlKind.CHOICE, heightChoices()
+                DISPLAY, ControlKind.CHOICE, heightChoices(),
+                absolutePath = SETUP, ignoreSuffix = true
             )
         )
     )
@@ -897,6 +902,10 @@ object LaraTooCatalog {
     private val GRAPHICS = listOf(
         "HKEY_CURRENT_USER", "Software", "Crystal Dynamics",
         "Lara Croft and the Temple of Osiris", "Graphics"
+    )
+    private val SETUP = listOf(
+        "HKEY_CURRENT_USER", "Software", "Feral Interactive",
+        "Lara Croft and the Temple of Osiris", "Setup"
     )
 
     private fun q(key: String, label: String, description: String) =
@@ -968,12 +977,14 @@ object LaraTooCatalog {
             Control(
                 "EnableAdvancedGraphicsOption", "Advanced options",
                 "Shows the additional options that may impact performance. Mirrors the game's own toggle.",
-                DISPLAY, ControlKind.TOGGLE, intToggle()
+                DISPLAY, ControlKind.TOGGLE, intToggle(),
+                absolutePath = SETUP, ignoreSuffix = true
             ),
             Control(
                 "FixedScreenHeight", "Render height",
                 "Internal vertical resolution. Lower values raise frame rate at the cost of sharpness.",
-                DISPLAY, ControlKind.CHOICE, heightChoices()
+                DISPLAY, ControlKind.CHOICE, heightChoices(),
+                absolutePath = SETUP, ignoreSuffix = true
             )
         )
     )
