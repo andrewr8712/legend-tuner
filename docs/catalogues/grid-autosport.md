@@ -1,6 +1,6 @@
 # GRID Autosport — guided catalogue source
 
-> **Status:** implemented as `GridAutosportCatalog`; rows below are the shipped controls.
+> **Status:** implemented as `GridAutosportCatalog`. Rows whose Type column starts with **Not guided** are registry inventory the app reads but does not edit; every other row is a shipped control.
 
 Platform: Android; game version 1.10.6 (`com.feralinteractive.gridas`), TB520FU dump.
 Registry root: `HKEY_CURRENT_USER/Software/Feral Interactive/GRID Autosport/Setup`.
@@ -69,7 +69,7 @@ before the labels ship.
 | `gfxconfig_ai_count` | AI count | Density of AI-car visual and audio updates. | Ultra Low → Ultra | Semantics are the least certain row here; verify in-game before exposing a friendly label. |
 | `gfxconfig_voice_count` | Voice count | Maximum simultaneous audio voices for engines, tyres and ambience. | Ultra Low → Ultra | Audio rather than rendering cost. |
 | `gfxconfig_second_screen` | Second screen | Detail level for the second-screen view. | Ultra Low → Ultra | No effect in single-screen use. |
-| `gfxconfig_preset_name` | Preset | Name the game records for the current set (`custom` after edits). | read-only | Not a control; shown as the active preset. |
+| `gfxconfig_preset_name` | Preset | Name the game records for the current set (`custom` after edits). | Not guided — read-only, not a control | Not a control; shown as the active preset. |
 
 ## Display and frame rate
 
@@ -78,12 +78,12 @@ backbuffer keys are shown only in Raw XML.
 
 | Key | Label | Description | Type | Observed |
 |---|---|---|---|---|
-| `MaxFramesPerSecond` | Frame rate cap (engine) | Engine-level cap; the graphics presets write `gfxconfig_max_fps`. | Not exposed | 0 (unset) |
+| `MaxFramesPerSecond` | Frame rate cap (engine) | Engine-level cap; the graphics presets write `gfxconfig_max_fps`. | Not guided — engine cap, not exposed | 0 (unset) |
 | `FullScreen` | Fullscreen | Engine fullscreen flag; Android is always full-bleed. | Toggle | 1 |
 | `FixedScreenHeight` | Render height | Internal vertical resolution; lower values raise frame rate. | Dropdown (480–2160 px) | 1080 |
-| `ScreenW` / `ScreenH` | Resolution | Reported backbuffer size. | Read-only | 1920 × 1080 |
-| `FeralAudioDynamicRange` | Dynamic range | Audio dynamic range preset (`high`, `low`). | Not exposed | high |
-| `FeralAudioSystemEQ` | Speaker EQ | Output equalisation profile (`tv`, `headphones`, …). | Not exposed | flat |
+| `ScreenW` / `ScreenH` | Resolution | Reported backbuffer size. | Not guided — read-only, shown in Raw XML | 1920 × 1080 |
+| `FeralAudioDynamicRange` | Dynamic range | Audio dynamic range preset (`high`, `low`). | Not guided — audio, not exposed | high |
+| `FeralAudioSystemEQ` | Speaker EQ | Output equalisation profile (`tv`, `headphones`, …). | Not guided — audio, not exposed | flat |
 
 ## Grouping
 
@@ -92,6 +92,8 @@ backbuffer keys are shown only in Raw XML.
 - **Detail:** vehicles, trees, objects, track, crowd, ground cover, water, cloth, skidmarks.
 - **Lighting & atmosphere:** global illumination, advanced lighting, advanced fog, night lighting.
 - **Performance:** frame rate limit, AI count, voice count, second screen.
+- **Display:** fullscreen, render height. Written once at the Setup root, outside the three
+  `gfxconfig` families.
 
 ## Open verification
 

@@ -8,7 +8,7 @@ keys and options for selectable controls.
 | Title | Source | Kotlin | Controls | Variants |
 |---|---|---|---:|---|
 | GRID Legends | `DESIGN.md` + `SettingsCatalog.kt` | `data/SettingsCatalog.kt` | 28 | Battery Saver · Graphics · Performance |
-| GRID Autosport | `grid-autosport.md` | `GridAutosportCatalog` | 29 | Current · Performance cache · Power saver cache |
+| GRID Autosport | `grid-autosport.md` | `GridAutosportCatalog` | 31 | Current · Performance cache · Power saver cache |
 | Alien: Isolation | `alien-isolation.md` | `AlienIsolationCatalog` | 13 | flat |
 | Saints Row: The Third | `saints-row-the-third.md` | `SaintsRowCatalog` | 22 | Graphics · Battery saver · Performance |
 | NAPOLEON | `napoleon-total-war.md` | `NapoleonCatalog` | 21 | flat, `GraphicsSettings` subtree |
