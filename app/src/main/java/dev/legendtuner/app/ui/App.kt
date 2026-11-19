@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +32,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowDpSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +80,7 @@ private fun chromeInsets(): WindowInsets = WindowInsets.safeDrawing
     .exclude(WindowInsets.ime)
 
 @Composable
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 fun LegendTunerApp(
     viewModel: AppViewModel,
     onRequestShizuku: () -> Unit
@@ -164,7 +167,7 @@ fun LegendTunerApp(
     }
 
     LegendBackground {
-        BoxWithConstraints(
+        Box(
             Modifier
                 .fillMaxSize()
                 .focusRequester(focusRequester)
@@ -188,10 +191,19 @@ fun LegendTunerApp(
                     }
                 }
         ) {
-            val compact = maxWidth < 600.dp
-            val twoColumns = maxWidth >= 840.dp
-            val dockedInspector = maxWidth >= 1000.dp
-            val setupWide = maxWidth >= 900.dp
+            // Window-size classes replace the old BoxWithConstraints `maxWidth` checks, so
+            // rotation, multi-window and foldable hinges are answered by the platform.
+            // `currentWindowAdaptiveInfoV2` supersedes this call but needs adaptive 1.3.0
+            // (Kotlin 2.1 metadata); see the adaptive note on the board.
+            val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+            val layout = appWindowLayout(
+                widthSizeClass = windowSizeClass.windowWidthSizeClass,
+                windowWidth = currentWindowDpSize().width
+            )
+            val compact = layout.compact
+            val twoColumns = layout.twoColumns
+            val dockedInspector = layout.dockedInspector
+            val setupWide = layout.setupWide
 
             if (state.loading) {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(chromeInsets())) {
