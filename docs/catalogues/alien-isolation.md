@@ -1,6 +1,6 @@
 # Alien: Isolation — guided catalogue source
 
-> **Status:** implemented as `AlienIsolationCatalog`; rows below are the shipped controls.
+> **Status:** implemented as `AlienIsolationCatalog`. Rows whose Type column starts with **Not guided** are registry inventory the app reads but does not edit; every other row is a shipped control.
 
 Platform: Android; game version 1.4.3 (`com.feralinteractive.alienisolation_android`), TB520FU dump.
 Registry root: `HKEY_CURRENT_USER/Software/Feral Interactive/Alien Isolation/Setup`.
@@ -22,21 +22,21 @@ offers the ladder but does not assume a setting's current value is its maximum.
 
 | Registry key | Label (game) | Description | Type | Observed | Notes |
 |---|---|---|---|---|---|
-| `VideoSetting_AntiAliasing` | Anti-aliasing | Post-process edge smoothing. Cheaper than MSAA; softens fine edges and thin geometry. | Toggle/level | 0 | `_Visible = 0` on this device: the game hides it, but the value exists. |
+| `VideoSetting_AntiAliasing` | Anti-aliasing | Post-process edge smoothing. Cheaper than MSAA; softens fine edges and thin geometry. | Not guided — toggle/level; `_Visible = 0` on this device | 0 | `_Visible = 0` on this device: the game hides it, but the value exists. |
 | `VideoSetting_ChromaticAberrations` | Chromatic Aberration | "Toggle chromatic aberration on/off". Separates red/blue channels at the frame edges for a lens effect. | Toggle | 1 | Cost is negligible; a taste setting. |
 | `VideoSetting_Deep Colour (30bpp)` | Deep Color | "Toggle deep color on/off". Requests a 10-bit swapchain where the panel supports it. | Toggle | 0 | Hidden on this device; unrelated to performance. |
 | `VideoSetting_Depth of Field` | Depth of Field | "Toggle depth of field on/off". Blurs out-of-focus depth ranges around the focal plane. | Toggle | 1 | Meaningful GPU cost in close-quarters scenes. |
-| `VideoSetting_Field Of View` | Field Of View | "Adjust field of view in game". Widens the rendered view; the game disables it in some modes. | Not exposed | key absent | `_Visible = 1` but the value was never materialised. Do not create it; show a note instead. |
-| `VideoSetting_FilmGrainIntensity` | Film Grain Intensity | "Adjust the film grain intensity". Strength of the full-screen grain overlay. | Not exposed | key absent | `_Visible = 1`, value absent — same rule as FOV. |
-| `VideoSetting_Level of Detail` | Level of Detail | "Adjust level of detail in game". Distance at which props, debris and set dressing swap to lower-detail meshes. | Quality ladder | 1 | Streams geometry; higher values raise load on storage and CPU. |
+| `VideoSetting_Field Of View` | Field Of View | "Adjust field of view in game". Widens the rendered view; the game disables it in some modes. | Not guided — `_Visible = 1`, value never materialised | key absent | `_Visible = 1` but the value was never materialised. Do not create it; show a note instead. |
+| `VideoSetting_FilmGrainIntensity` | Film Grain Intensity | "Adjust the film grain intensity". Strength of the full-screen grain overlay. | Not guided — `_Visible = 1`, value absent | key absent | `_Visible = 1`, value absent — same rule as FOV. |
+| `VideoSetting_Level of Detail` | Level of Detail | "Adjust level of detail in game". Distance at which props, debris and set dressing swap to lower-detail meshes. | Not guided — quality ladder; bounds unverified | 1 | Streams geometry; higher values raise load on storage and CPU. |
 | `VideoSetting_MotionBlur` | Motion Blur | "Toggle motion blur on/off". Camera-space blur on fast movement. | Toggle | 0 | Off on this device. |
 | `VideoSetting_Particles` | Particles | "Adjust particle effect quality". Density and resolution of steam, sparks, smoke and ambient VFX. | Quality ladder | 0 | Heaviest in the reactor and engineering spaces. |
 | `VideoSetting_Planar Reflections` | Planar Reflections | "Toggle planar reflections on/off". Mirrored pass for floors, water and glass. | Toggle | 1 | Doubles draw cost in reflective rooms. |
-| `VideoSetting_Screen Space Ambient Occlusion` | SSAO | "Adjust screen space ambient occlusion". Contact shadows in creases and corners. | Toggle/level | 0 | `_Visible = 0` on this device. |
+| `VideoSetting_Screen Space Ambient Occlusion` | SSAO | "Adjust screen space ambient occlusion". Contact shadows in creases and corners. | Not guided — toggle/level; `_Visible = 0` on this device | 0 | `_Visible = 0` on this device. |
 | `VideoSetting_ShadowMapResolution` | Shadow Map Resolution | "Adjust the resolution of shadow maps". Texel density of the shadow atlas. | Quality ladder | 1 | Main shadow cost multiplier. |
 | `VideoSetting_ShadowMapping` | Shadow Mapping | "Adjust shadow mapping quality". Filtering and cascade coverage for dynamic shadows. | Quality ladder | 1 | Distinct from map resolution. |
 | `VideoSetting_Texture Filtering` | Texture Filtering | "Adjust the texture filtering quality". Anisotropic filtering level for surfaces seen at grazing angles. | Filter list | 2 | Game names: Bilinear, Anisotropic 1x/2x/4x/8x/16x, Box/Gaussian. Index mapping is not verified; expose raw value with the names. |
-| `VideoSetting_Vertical Sync` | Vertical Sync | "Toggle V-Sync on/off". Locks presentation to the display refresh; removes tearing, adds latency. | Toggle | 0 | `_Visible = 0` on this device. |
+| `VideoSetting_Vertical Sync` | Vertical Sync | "Toggle V-Sync on/off". Locks presentation to the display refresh; removes tearing, adds latency. | Not guided — toggle; `_Visible = 0` on this device | 0 | `_Visible = 0` on this device. |
 | `VideoSetting_Volumetric Lighting` | Volumetric Lighting | "Toggle volumetric lighting on/off". Light shafts and fog scattering. | Toggle | 0 | Big cost in foggy corridors. |
 
 Hidden resolution controls, present only as `_Visible` flags on this device: `VideoSetting_Full
