@@ -1,6 +1,7 @@
 package dev.legendtuner.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +43,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -359,34 +366,56 @@ private fun EmptyInspector() {
 
 @Composable
 private fun OptionRow(label: String, hint: String?, selected: Boolean, onClick: () -> Unit) {
-    ListItem(
-        modifier = Modifier
+    // One accessibility node per row, carrying the label *and* the selection state.
+    // ListItem publishes its own merge-descendants node for its content, so a `selectable`
+    // modifier handed to ListItem lands on a different node than the label: the label is
+    // exported as a bare text node and the clickable node exports no selected state at all
+    // (measured: selected=false checkable=false on the labelled node). Taking the row's
+    // semantics with clearAndSetSemantics keeps ListItem's layout untouched and puts the
+    // label + Role.RadioButton + Selected on the single node a screen reader focuses.
+    Box(
+        Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = {
-            // Indicator only: the row owns the selection semantics so TalkBack
-            // announces one "selected, radio button" target, not two.
-            RadioButton(selected = selected, onClick = null)
-        },
-        headlineContent = {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-        },
-        trailingContent = if (hint != null) {
-            {
-                Text(
-                    hint,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                text = AnnotatedString(label)
+                this.selected = selected
+                role = Role.RadioButton
+                if (hint != null) stateDescription = hint
+                // clearAndSetSemantics replaces the node's semantics, so re-publish the
+                // activation action that Modifier.clickable contributes; without it the
+                // exported node has no ACTION_CLICK and TalkBack cannot activate the row.
+                onClick { onClick(); true }
             }
-        } else null
-    )
+    ) {
+        ListItem(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = {
+                // Indicator only: the row owns the selection semantics so TalkBack
+                // announces one "selected, radio button" target, not two.
+                RadioButton(selected = selected, onClick = null)
+            },
+            headlineContent = {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+            },
+            trailingContent = if (hint != null) {
+                {
+                    Text(
+                        hint,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else null
+        )
+    }
 }
 
 @Composable
