@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,14 +47,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -127,12 +131,34 @@ fun NavRail(
         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    // NavigationRail's own container is 80dp wide and applies the 56x32dp
-    // active indicator itself; the monogram header and the access-mode dot are
-    // app-specific content slots.
-    Box(modifier.fillMaxHeight()) {
+    val labels = destinations.map { if (it == AppDestination.EDITOR) editorLabel else it.label }
+    val itemStyle = MaterialTheme.typography.labelMedium
+    val status = mode?.label?.uppercase() ?: "SETUP"
+    val statusStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val horizontalPadding = 8.dp
+    val textWidth = with(density) {
+        val statusPx = textMeasurer.measure(status, statusStyle, softWrap = false, maxLines = 1).size.width
+        val itemsPx = labels.maxOfOrNull { label ->
+            textMeasurer.measure(label, itemStyle, softWrap = false, maxLines = 1).size.width
+        } ?: 0
+        (maxOf(statusPx, itemsPx) + 2 * horizontalPadding.roundToPx()).toDp()
+    }
+
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+        // Keep the Material rail's 80dp baseline, but supply an explicit width for
+        // scaled text. Cap growth on narrow windows so the screen keeps most of its width.
+        val minRailWidth = 80.dp
+        val maxRailWidth = maxOf(minRailWidth, maxWidth / 3).coerceAtMost(maxWidth)
+        val railWidth = maxOf(minRailWidth, textWidth).coerceAtMost(maxRailWidth)
+        val labelWidth = with(density) {
+            (railWidth.roundToPx() - 2 * horizontalPadding.roundToPx()).coerceAtLeast(0).toDp()
+        }
+        val labelModifier = Modifier.padding(horizontal = horizontalPadding)
+            .widthIn(max = labelWidth)
         NavigationRail(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.width(railWidth).fillMaxHeight(),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             // The shell already applies chromeInsets() to the whole window.
             windowInsets = WindowInsets(0, 0, 0, 0),
@@ -159,10 +185,10 @@ fun NavRail(
                 }
             }
         ) {
-            destinations.forEach { destination ->
+            destinations.forEachIndexed { index, destination ->
                 val active = destination == selected
-                val label = if (destination == AppDestination.EDITOR) editorLabel else destination.label
                 NavigationRailItem(
+                    modifier = Modifier.fillMaxWidth(),
                     selected = active,
                     onClick = { onSelect(destination) },
                     icon = {
@@ -171,8 +197,10 @@ fun NavRail(
                     },
                     label = {
                         Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
+                            labels[index],
+                            modifier = labelModifier,
+                            style = itemStyle,
+                            softWrap = false,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -193,19 +221,13 @@ fun NavRail(
                         .background(if (mode != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
                 )
                 Text(
-                    mode?.label?.uppercase() ?: "SETUP",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
+                    status,
+                    style = statusStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    // The rail is intrinsically sized, so the status must not be
-                    // capped to a fixed dp: a 64dp cap could not hold "MANUAL"
-                    // at all (61dp at font scale 1.3, ~120dp at 2.0) and Compose
-                    // hard-broke the word into MAN/UAL. Left uncapped, the status
-                    // measures its own line, the rail grows to match, and words
-                    // wrap only at the space.
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    modifier = labelModifier
                 )
             }
         }
