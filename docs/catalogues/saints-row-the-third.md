@@ -1,6 +1,6 @@
 # Saints Row: The Third — guided catalogue source
 
-> **Status:** implemented as `SaintsRowCatalog`; rows below are the shipped controls.
+> **Status:** implemented as `SaintsRowCatalog`. Rows whose Type column starts with **Not guided** are registry inventory the app reads but does not edit; every other row is a shipped control.
 
 Platform: Android; game version 1.0.3 (`com.feralinteractive.saintsrow3_android`), TB520FU dump.
 Root: `HKEY_CURRENT_USER/Software/Feral Interactive/Saints Row The Third/Setup`.
@@ -31,27 +31,46 @@ authored; the game ships no per-option tooltips, only confirmation dialogs.
 | `GfxAnisotropic` | Anisotropic filtering ✓ | Texture sharpness on surfaces seen at grazing angles, such as roads and roofs. | `8x` |
 | `GfxCubemapReflections` | Cubemap reflections | Reflection probes for cars and glass; the game's dialog calls this "increased reflection quality with dynamic objects". | `1` |
 | `GfxResolutionScale` | Resolution scale | Internal render scale multiplier. 1.0 renders at the panel resolution. | `1.000000` |
-| `GfxMinScaling` / `GfxMaxScaling` | Dynamic resolution range | Bounds for the dynamic resolution scaler when it is active. | `0.60` – `0.85` |
-| `GfxSharpen` | Sharpening | Contrast-adaptive sharpen applied after upscaling. | `0.050000` |
-| `GfxLodMultiplier` | LOD multiplier | Scales all level-of-detail distances at once. | `1.000000` |
 | `GfxIdleFps` / `GfxResponsiveFps` | Idle / responsive FPS | Frame cap when nothing is happening, and when input is active. | `30`, `60` |
-| `GfxCubemapSpecFadeDistSqStart` / `End` | Reflection fade | Distance where car and glass reflections begin to fade and where they stop. | `3000` – `10000` |
 
 ## Controls (Setup, outside the blocks)
 
 | Key | Label | Description | Observed |
 |---|---|---|---|
-| `GameOptions/GfxMobilePreset` | Active preset | Which block the game applies: `battery`, `graphics`, `performance`. | `graphics` |
-| `GameOptions/GfxAdvancedGraphics` | Advanced graphics | Unlocks the per-setting menu; the app mirrors this with its own Advanced switch. | `0` |
-| `GameOptions/GfxDoF` / `GfxMotionBlur` / `GfxFilmGrain` | Depth of field / motion blur / film grain | Post effects applied regardless of preset. | `off` |
-| `GameOptions/GfxOverrideFpsEnabled` / `GfxOverrideFps` | Frame rate override | Manual cap on top of the preset's responsive/idle caps. | `0`, `0` |
-| `GfxAvailableOverrideFps` | Available frame caps | `array` of values the UI offers. | `30,40,60` |
-| `GfxEnableHighResCharacters` | High-res characters | Streams higher-resolution character textures where installed. | `1` |
 | `FixedScreenHeight` | Render height | Internal vertical resolution. | `800` |
-| `FullScreen` / `ScreenW` / `ScreenH` | Display | Engine display flags and reported backbuffer. | `1`, `1280×800` |
 | `MotionAimSettings/Enabled` | Motion aim | Enables tilt/motion aiming. The game resets the neutral point after unpausing; hold the device comfortably and pause/resume to calibrate. | `0` |
 | `MotionAimSettings/SensitivityX` / `SensitivityY` | Motion aim sensitivity | Sensitivity for tilt aiming. The app writes the same value to both axes. | `400.000000` |
 | `GameOptions/VcpEnableGyroControls` | Gyro controls | Vehicle gyroscopic steering, separate from on-foot motion aim. | `0` |
+
+## Registry-only values (not guided)
+
+These keys are present in the game's registry and in `testdata/saintsrow3-preferences-sample.xml`,
+but `SaintsRowCatalog` ships no control for any of them, so the app neither offers nor writes them.
+The `Gfx*` post-effect, frame-override, character and preset keys below live in `Setup/GameOptions`;
+the scaler and reflection-fade keys sit in each preset block, the rest directly under `Setup`.
+Their editable vocabularies are unverified — dynamic-resolution bounds, sharpen and LOD multipliers
+with no observed scale, an `array` of available caps, and post-effect toggles whose interaction with
+the presets is unconfirmed — so no value list is presented here. Observed samples live in the
+fixture, not in this table.
+
+| Key | Label | Description | Type / Options |
+|---|---|---|---|
+| `GfxMinScaling` | Dynamic resolution minimum | Lower bound of the dynamic resolution scaler while it is active. | Not guided — `double`; bounds not verified. |
+| `GfxMaxScaling` | Dynamic resolution maximum | Upper bound of the dynamic resolution scaler while it is active. | Not guided — `double`; bounds not verified. |
+| `GfxSharpen` | Sharpening | Contrast-adaptive sharpen applied after upscaling. | Not guided — `double`; no observed scale to build a step list from. |
+| `GfxLodMultiplier` | LOD multiplier | Scales all level-of-detail distances at once. | Not guided — `double`; no observed scale to build a step list from. |
+| `GfxCubemapSpecFadeDistSqStart` | Reflection fade start | Distance, squared, where car and glass reflections begin to fade. | Not guided — `double`; permitted range not verified. |
+| `GfxCubemapSpecFadeDistSqEnd` | Reflection fade end | Distance, squared, where car and glass reflections stop. | Not guided — `double`; permitted range not verified. |
+| `GfxMobilePreset` | Active preset | Which block the game applies: `battery`, `graphics`, `performance`. | Not guided — `string`; preset choice is the app's preset tabs, and `SaintsRowCatalog` declares no family selector for this key. |
+| `GfxAdvancedGraphics` | Advanced graphics | Unlocks the in-game per-setting menu. | Not guided — `integer`; the app has no Advanced switch and does not edit this key. |
+| `GfxDoF` | Depth of field | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
+| `GfxMotionBlur` | Motion blur | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
+| `GfxFilmGrain` | Film grain | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
+| `GfxOverrideFpsEnabled` | Frame rate override switch | Enables the manual frame cap. | Not guided — `integer`; semantics against the preset caps not verified. |
+| `GfxOverrideFps` | Frame rate override cap | Manual cap applied while the override is enabled. | Not guided — `integer`; permitted values not verified. |
+| `GfxAvailableOverrideFps` | Available frame caps | `array` of values the game's own UI offers. | Not guided — `array`; the app has no control kind for it. |
+| `GfxEnableHighResCharacters` | High-res characters | Streams higher-resolution character textures where installed. | Not guided — `integer`; effect on installed data not verified. |
+| `FullScreen` / `ScreenW` / `ScreenH` | Display | Engine display flags and the reported backbuffer size. | Not guided — `integer`; written by the game. The app edits buffer size and render height through `Resolution` and `FixedScreenHeight` instead. |
 
 ## Preset labels
 
@@ -65,5 +84,6 @@ The three blocks have no label strings of their own; the UI exposes three mobile
    block on exit.
 2. Confirm the allowed values for `GfxShadow`, `GfxSSAO`, `GfxAA` and `GfxAnisotropic`; only one
    device value is observed here.
-3. Confirm whether `GfxResolutionScale`, `GfxMinScaling` and `GfxMaxScaling` are doubles the game
-   rounds, or fixed-point.
+3. Confirm whether `GfxResolutionScale` is a double the game rounds or fixed-point — and the same
+   for the registry-only `GfxMinScaling` / `GfxMaxScaling` listed above, together with their
+   permitted bounds.
