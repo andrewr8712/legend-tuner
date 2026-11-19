@@ -105,8 +105,15 @@ data class TitleCatalog(
 
     fun find(key: String): Control? = controls.firstOrNull { it.key == key }
 
+    /**
+     * Engine-level controls ([Control.ignoreSuffix]) are stored once, outside every preset family,
+     * so they must not pick up the family's key prefix either: inside `gfxconfig_high_` a
+     * `FullScreen` value would otherwise be rewritten to `gfxconfig_high_FullScreen` and resolve
+     * nowhere.
+     */
     fun keyFor(control: Control): String =
-        keyPrefix + control.key.removePrefix(stripPrefix) + if (control.ignoreSuffix) "" else keySuffix
+        if (control.ignoreSuffix) control.key
+        else keyPrefix + control.key.removePrefix(stripPrefix) + keySuffix
 
     fun pathFor(control: Control): List<String> =
         pathSuffix + if (control.ignoreFamilyPath) emptyList() else familyPathSuffix
@@ -255,6 +262,10 @@ object GridAutosportCatalog {
     private const val DETAIL = "Detail"
     private const val LIGHT = "Lighting & atmosphere"
     private const val PERF = "Performance"
+    private const val DISPLAY = "Display"
+
+    /** Engine keys written once by the game, outside all three `gfxconfig` families. */
+    private val SETUP = listOf("HKEY_CURRENT_USER", "Software", "Feral Interactive", "GRID Autosport", "Setup")
 
     private fun q(key: String, label: String, description: String, group: String = IMAGE, note: String? = null) =
         Control(key, label, description, group, ControlKind.CHOICE, quality5(), note = note)
@@ -263,7 +274,7 @@ object GridAutosportCatalog {
         Control(key, label, description, group, ControlKind.TOGGLE, onOffText())
 
     val catalog = TitleCatalog(
-        groups = listOf(IMAGE, DETAIL, LIGHT, PERF),
+        groups = listOf(IMAGE, DETAIL, LIGHT, PERF, DISPLAY),
         families = listOf(
             PresetFamily("current", "Current"),
             PresetFamily("high", "Performance cache", keyPrefix = "gfxconfig_high_", stripPrefix = "gfxconfig_"),
@@ -415,6 +426,23 @@ object GridAutosportCatalog {
                 "gfxconfig_second_screen", "Second screen",
                 "Detail level for the second-screen view. No effect in single-screen use.",
                 PERF
+            ),
+
+            // Engine keys: written once at the Setup root, never inside the three gfxconfig families.
+            Control(
+                "FullScreen", "Fullscreen",
+                "Engine fullscreen flag. On Android the surface is always full-bleed; kept for parity with the desktop config.",
+                DISPLAY, ControlKind.TOGGLE,
+                listOf(ControlChoice("0", "Off"), ControlChoice("1", "On")),
+                absolutePath = SETUP,
+                ignoreSuffix = true
+            ),
+            Control(
+                "FixedScreenHeight", "Render height",
+                "Internal render height in pixels. The game scales to the panel; lower values raise frame rate at the cost of sharpness.",
+                DISPLAY, ControlKind.CHOICE, heightChoices(),
+                absolutePath = SETUP,
+                ignoreSuffix = true
             )
         )
     )
