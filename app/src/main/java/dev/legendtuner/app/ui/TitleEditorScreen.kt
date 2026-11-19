@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -450,8 +451,28 @@ private fun ControlInspector(
                     )
                     Spacer(Modifier.weight(1f))
                     if (showInlineClose) {
-                        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close setting details", tint = Dim)
+                        // The icon's own contentDescription does not reach the node TalkBack
+                        // focuses in the docked panel: the exported clickable View carries no
+                        // text and no content-desc and has a zero-bounds Button child, so it
+                        // announces "double-tap to activate" only (measured on API 37). The
+                        // button publishes the name and role on its own node instead, and
+                        // re-publishes the click action because clearAndSetSemantics drops the
+                        // merged clickable's semantics. Taps still go through IconButton's
+                        // clickable, so closing behaviour is unchanged.
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clearAndSetSemantics {
+                                    contentDescription = "Close setting details"
+                                    role = Role.Button
+                                    onClick {
+                                        onClose()
+                                        true
+                                    }
+                                }
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = null, tint = Dim)
                         }
                     }
                 }
