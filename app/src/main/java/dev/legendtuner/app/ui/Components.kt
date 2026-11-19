@@ -46,9 +46,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -491,12 +496,29 @@ fun SettingRow(
     capped: Boolean,
     onClick: () -> Unit
 ) {
+    val value = def.displayValue(rawValue)
+    // The row's second line is visible text, so it belongs in the spoken label too.
+    val scopeHint = when (def.scope) {
+        SettingScope.PRESET -> null
+        SettingScope.SETUP -> "Setup · live"
+        else -> "Live setting"
+    }
     Row(
         Modifier
             .fillMaxWidth()
             // M3 list-item minimum height; the row still grows with text scaling.
             .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
+            // One screen-reader stop per row: the container carries the label, the current
+            // value and the button role, instead of exposing the three sibling Texts (label,
+            // value, decorative ›) as separate stops. clearAndSetSemantics drops the children
+            // from the semantics tree, so the click action has to be republished here.
+            .clearAndSetSemantics {
+                text = AnnotatedString(listOfNotNull(def.label, scopeHint, value).joinToString(", "))
+                role = Role.Button
+                if (capped) stateDescription = "Above the device cap"
+                onClick { onClick(); true }
+            }
             .padding(horizontal = 15.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
