@@ -41,6 +41,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +51,13 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -467,13 +475,30 @@ private fun ControlInspector(
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted
                     )
-                    else -> control.choices.forEach { choice ->
-                        ChoiceRow(
-                            label = choice.label,
-                            selected = choice.token.equals(effectiveCurrent, ignoreCase = true),
-                            onClick = { onUpdate(control, choice.token) }
-                        )
-                        Spacer(Modifier.height(4.dp))
+                    else -> {
+                        // A stored token outside the menu options leaves every row
+                        // unselected, which reads as a broken control. Say what the
+                        // file holds first; the row is read-only by construction
+                        // (no onClick, no selectable) so it can never write.
+                        val offList = if (exists) offListCurrent(control, current) else null
+                        if (offList != null) {
+                            Text(
+                                "Current: $offList — not one of the game's menu options. " +
+                                    "Nothing is written until you choose one.",
+                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                                color = Amber,
+                                modifier = Modifier.testTag("off-list-current")
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        control.choices.forEach { choice ->
+                            ChoiceRow(
+                                label = choice.label,
+                                selected = choice.token.equals(effectiveCurrent, ignoreCase = true),
+                                onClick = { onUpdate(control, choice.token) }
+                            )
+                            Spacer(Modifier.height(4.dp))
+                        }
                     }
                 }
             }
@@ -585,25 +610,45 @@ private fun FamilyTabs(
 
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = if (selected) Lime.copy(alpha = 0.06f) else Color.Transparent,
-        shape = RoundedCornerShape(9.dp),
-        border = BorderStroke(1.dp, if (selected) Lime.copy(alpha = 0.35f) else LineSoft)
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, if (selected) Lime else Line, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (selected) Box(Modifier.size(6.dp).clip(CircleShape).background(Lime))
+    // One accessibility node per row, carrying the label *and* the selection state.
+    // Modifier.selectable on the Surface exports the radio state but leaves the label in a
+    // child text node (measured on API 37: focusable, checkable, text=""), so the row takes
+    // its own semantics and the Surface stays the visual container. clearAndSetSemantics
+    // replaces the clickable node's semantics, so the activation action is re-published.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                text = AnnotatedString(label)
+                this.selected = selected
+                role = Role.RadioButton
+                onClick { onClick(); true }
             }
-            Spacer(Modifier.width(10.dp))
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = if (selected) Ink else Muted)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = if (selected) Lime.copy(alpha = 0.06f) else Color.Transparent,
+            shape = MaterialTheme.shapes.small,
+            border = BorderStroke(1.dp, if (selected) Lime.copy(alpha = 0.35f) else LineSoft)
+        ) {
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, if (selected) Lime else Line, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) Box(Modifier.size(6.dp).clip(CircleShape).background(Lime))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = if (selected) Ink else Muted)
+            }
         }
     }
 }
