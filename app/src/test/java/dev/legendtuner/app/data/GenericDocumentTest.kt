@@ -89,6 +89,43 @@ class GenericDocumentTest {
     }
 
     @Test
+    fun alienLevelOfDetailResolvesTheShippedQualityLadder() {
+        val title = FeralTitles.ALL.first { it.id == "alien-isolation" }
+        val catalog = title.titleCatalog!!
+        val root = title.valueRoot!!
+        val control = catalog.find("VideoSetting_Level of Detail")
+        assertNotNull("Alien must guide VideoSetting_Level of Detail", control)
+        control!!
+
+        // Guided as the shared five-name ladder, in the Image quality group next to the shadow rows.
+        assertEquals(ControlKind.CHOICE, control.kind)
+        assertEquals("Image quality", control.group)
+        assertEquals(
+            listOf("0", "1", "2", "3", "4"),
+            control.choices.map { it.token }
+        )
+        assertEquals(
+            listOf("Very Low", "Low", "Medium", "High", "Ultra"),
+            control.choices.map { it.label }
+        )
+        assertTrue(
+            "the unverified-maximum caveat must stay on the control",
+            control.note.orEmpty().contains("Per-setting maximum unverified")
+        )
+
+        val doc = load("alien-isolation-preferences-sample.xml")
+        assertEquals("1", TitleCatalogEngine.value(doc, root, catalog, control)?.text)
+        assertEquals("Low", TitleCatalogEngine.display(doc, root, catalog, control))
+
+        // The stored value is a current setting, not the maximum: no clamp is documented,
+        // the ladder still offers every rung above it, and writing a higher rung sticks.
+        assertEquals(null, doc.maximumFor("VideoSetting_Level of Detail"))
+        assertTrue(control.choices.count { it.token.toInt() > 1 } == 3)
+        assertTrue(TitleCatalogEngine.write(doc, root, catalog, control, "4"))
+        assertEquals("Ultra", TitleCatalogEngine.display(doc, root, catalog, control))
+    }
+
+    @Test
     fun laraTooExposesTheFullscreenResolutionPair() {
         val title = FeralTitles.ALL.first { it.id == "lara-croft-too" }
         val catalog = title.titleCatalog!!
