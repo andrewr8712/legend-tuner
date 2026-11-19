@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -295,16 +297,26 @@ fun PageHeader(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Column(Modifier.fillMaxWidth()) {
+        // The trailing chrome (mode chip, Access) must keep its natural size at
+        // every font scale, so the crumb yields, not the controls: weighted, the
+        // crumb is measured LAST against whatever the chip and the button leave
+        // over. Unweighted, it was measured first and claimed 929px of the
+        // 1467px row at font scale 2.0, which left "Access" a 46px box
+        // (editor-2.0.xml) and pushed the controls past the right edge.
+        // heightIn, not height: a fixed 30dp row cannot hold a 2-line crumb or a
+        // 48dp touch target once the label scales.
         Row(
-            Modifier.fillMaxWidth().height(30.dp),
+            Modifier.fillMaxWidth().heightIn(min = 30.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 crumb.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                color = Dim
+                color = Dim,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
             )
-            Spacer(Modifier.weight(1f))
             if (mode != null) {
                 ModeChip(mode)
                 Spacer(Modifier.width(8.dp))
@@ -313,7 +325,8 @@ fun PageHeader(
                 onClick = onSettings,
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.minimumInteractiveComponentSize()
             ) {
                 Row(
                     Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -321,7 +334,13 @@ fun PageHeader(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(LegendIcons.Settings, null, tint = Muted, modifier = Modifier.size(16.dp))
-                    Text("Access", style = MaterialTheme.typography.labelSmall, color = Muted)
+                    Text(
+                        "Access",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Muted,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -356,7 +375,9 @@ fun ModeChip(mode: AccessMode) {
         Text(
             mode.label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-            color = Lime
+            color = Lime,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
