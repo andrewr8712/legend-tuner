@@ -1,6 +1,6 @@
 # NAPOLEON: Total War — guided catalogue source
 
-> **Status:** implemented as `NapoleonCatalog`; rows below are the shipped controls.
+> **Status:** implemented as `NapoleonCatalog`. Rows whose Type column starts with **Not guided** are registry inventory the app reads but does not edit; every other row is a shipped control.
 
 Platform: Android; game version 1.3.4 (`com.feralinteractive.napoleon_android`), TB520FU dump.
 Root: `HKEY_CURRENT_USER/Software/The Creative Assembly Limited/Napoleon Total War - Mobile/Setup`.
@@ -31,21 +31,21 @@ settings; those are authored from the key. The game does ship the option words
 | `TerrainQuality` | Terrain quality | Ground mesh resolution and blending layers. | 0–3 · `0` |
 | `ShipQuality` | Ship detail | Naval unit mesh and sail detail. | 0–3 · `0` |
 | `HDR` | HDR | High-dynamic-range lighting and tone mapping. | 0/1 · `1` |
-| `Gamma` | Gamma | Brightness/gamma, stored as a double. The wrapper's tooltip: "Set light/dark balance level." | double · `2.000000` |
+| `Gamma` | Gamma | Brightness/gamma, stored as a double. The wrapper's tooltip: "Set light/dark balance level." | Not guided — continuous `double`; observed `2.000000`, no verified editable bounds |
 | `gfx_dead_unit_render_time` | Dead unit render time | Seconds corpses stay on the field. Not a quality setting; a battle-load control. | int · `3` |
 
 ## Setup (driving the graphics menu)
 
 | Key | Label | Description | Observed |
 |---|---|---|---|
-| `GraphicsQuality` | Quality preset | Index written by the preset picker; individual GraphicsSettings values are what the engine reads. | `0` |
+| `GraphicsQuality` | Quality preset | Index written by the preset picker; individual GraphicsSettings values are what the engine reads. | Not guided — preset index; observed `0`, the per-index label map is unverified |
 | `GameResolutionMultiplier` | Resolution scale | Internal render scale relative to the panel; 50/75/100% choices. | `1.000000` |
 | `FixedScreenHeight` | Render height | Internal vertical resolution. | `1080` |
 | `EnableFramerateManager` | Dynamic frame-rate manager | Master toggle for the engine's idle/responsive FPS manager. Turning it off may remove soft caps; VSync or the display mode may still limit the result. | `1` |
 | `FramerateManagerBattleResponsiveFPS` | Battle frame cap | Maximum responsive FPS during battles. Raise to 60/120 to unlock the 30 FPS battle cap. | `30` |
 | `FramerateManagerCampaignResponsiveFPS` | Campaign frame cap | Maximum responsive FPS on the campaign map. | `30` |
 | `FramerateManager*` keys | Other frame-rate manager keys | Idle caps and `_Battery` variants remain engine-internal where not exposed. | `30`–`60` |
-| `HideSystemUIInFullscreen` | Immersive mode | Hides Android system bars in fullscreen. | `1` |
+| `HideSystemUIInFullscreen` | Immersive mode | Hides Android system bars in fullscreen. | Not guided — Android immersive flag; observed `1`, owned by the game/OS |
 
 ## Tooltips the game does ship
 
@@ -58,7 +58,7 @@ settings; those are authored from the key. The game does ship the option words
 
 ## Open verification
 
-1. Move `GraphicsQuality` through its range and read back which `GraphicsSettings` values change —
-   that gives the preset table and the true index range.
+1. Before the app could expose `GraphicsQuality` as a control: move it through its range and read
+   back which `GraphicsSettings` values change — that gives the preset table and the true index range.
 2. Confirm whether `AntiAliasing` is a toggle or a level on mobile.
 3. Confirm the `0–3` upper bound per key; only one device value is observed.
