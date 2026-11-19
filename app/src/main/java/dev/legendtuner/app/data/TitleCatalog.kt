@@ -249,6 +249,14 @@ internal fun resolutionChoices(): List<ControlChoice> = listOf(
 internal fun fpsChoices(): List<ControlChoice> =
     commonFrameRates.map { ControlChoice(it.toString(), "$it fps") }
 
+/**
+ * Battery-saver caps for the two titles whose games write `20`: keep 20 first and then the shared
+ * frame-rate list. Only the four `*_battery` keys that store 20 use this list — widening
+ * [commonFrameRates] would offer 20 on caps whose game never wrote it.
+ */
+internal fun batteryFpsChoices(): List<ControlChoice> =
+    listOf(ControlChoice("20", "20 fps")) + fpsChoices()
+
 private fun qualityLadder(): List<ControlChoice> = listOf(
     ControlChoice("0", "Very Low"),
     ControlChoice("1", "Low"),

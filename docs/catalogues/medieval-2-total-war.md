@@ -15,8 +15,8 @@
 | Display | Render height | `FixedScreenHeight` | Setup | integer | 1080 | 480–2160 px list |
 | Frame rate | Idle frame cap | `IdleFPS` | Setup | integer | 33 | 24–144 / 33 fps |
 | Frame rate | Responsive frame cap | `ResponsiveFPS` | Setup | integer | 60 | 24–144 fps |
-| Frame rate | Battery-saver idle cap | `IdleFPS_battery` | Setup | integer | 20 | 24–144 fps |
-| Frame rate | Battery-saver responsive cap | `ResponsiveFPS_battery` | Setup | integer | 30 | 24–144 fps |
+| Frame rate | Battery-saver idle cap | `IdleFPS_battery` | Setup | integer | 20 | 20–144 fps (20 stored by the game) |
+| Frame rate | Battery-saver responsive cap | `ResponsiveFPS_battery` | Setup | integer | 30 | 20–144 fps (battery-saver key) |
 | Battle quality | Anti-aliasing | `Antialiasing` | VideoSettings | integer | 0 | 0–3, mapping provisional |
 | Battle quality | Bloom | `Bloom` | VideoSettings | integer | 1 | On/Off |
 | Battle quality | Building detail | `BuildingDetail` | VideoSettings | string | high | low / medium / high |

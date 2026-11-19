@@ -17,8 +17,8 @@
 | Frame rate | Engine frame cap | `MaxFramesPerSecond` | integer | 60 | 24–144 fps |
 | Frame rate | Idle frame cap | `IdleFPS` | integer | 30 | 24–144 fps |
 | Frame rate | Responsive frame cap | `NonIdleFPS` | integer | 40 | 24–144 fps |
-| Frame rate | Battery-saver idle cap | `IdleFPS_battery` | integer | 20 | 24–144 fps |
-| Frame rate | Battery-saver responsive cap | `NonIdleFPS_battery` | integer | 30 | 24–144 fps |
+| Frame rate | Battery-saver idle cap | `IdleFPS_battery` | integer | 20 | 20–144 fps (20 stored by the game) |
+| Frame rate | Battery-saver responsive cap | `NonIdleFPS_battery` | integer | 30 | 20–144 fps (battery-saver key) |
 | Image quality | Ambient occlusion | `GFXAmbientOcclusion` | integer | 0 | On/Off |
 | Image quality | Bloom | `GFXBloom` | integer | 1 | On/Off |
 | Image quality | Decals | `GFXDecals` | integer | 0 | Low / Medium / High |

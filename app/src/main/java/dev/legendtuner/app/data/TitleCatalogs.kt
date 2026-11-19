@@ -337,6 +337,7 @@ object TombRaiderCatalog {
                 GRAPHICS, ControlKind.CHOICE,
                 listOf(
                     ControlChoice("50", "50%"), ControlChoice("60", "60%"), ControlChoice("70", "70%"),
+                    ControlChoice("75", "75%"),
                     ControlChoice("80", "80%"), ControlChoice("90", "90%"), ControlChoice("100", "100%")
                 )
             ),
@@ -1452,12 +1453,12 @@ object Medieval2TotalWarCatalog {
             Control(
                 "IdleFPS_battery", "Battery-saver idle cap",
                 "Idle frame cap used when the game is in battery-saver mode.",
-                FRAME, ControlKind.CHOICE, fpsChoices(), absolutePath = SETUP, ignoreSuffix = true
+                FRAME, ControlKind.CHOICE, batteryFpsChoices(), absolutePath = SETUP, ignoreSuffix = true
             ),
             Control(
                 "ResponsiveFPS_battery", "Battery-saver responsive cap",
                 "Responsive frame cap used when the game is in battery-saver mode.",
-                FRAME, ControlKind.CHOICE, fpsChoices(), absolutePath = SETUP, ignoreSuffix = true
+                FRAME, ControlKind.CHOICE, batteryFpsChoices(), absolutePath = SETUP, ignoreSuffix = true
             ),
             Control(
                 "Antialiasing", "Anti-aliasing",
@@ -1619,13 +1620,13 @@ object Xcom2Catalog {
             Control(
                 "IdleFPS_battery", "Battery-saver idle cap",
                 "Idle frame cap used when the game is in battery-saver mode.",
-                FRAME, ControlKind.CHOICE, fpsChoices(),
+                FRAME, ControlKind.CHOICE, batteryFpsChoices(),
                 absolutePath = SETUP, ignoreSuffix = true
             ),
             Control(
                 "NonIdleFPS_battery", "Battery-saver responsive cap",
                 "Responsive frame cap used when the game is in battery-saver mode.",
-                FRAME, ControlKind.CHOICE, fpsChoices(),
+                FRAME, ControlKind.CHOICE, batteryFpsChoices(),
                 absolutePath = SETUP, ignoreSuffix = true
             ),
             toggle(

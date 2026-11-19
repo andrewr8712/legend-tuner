@@ -49,14 +49,17 @@ Engine values live under `HKEY_CURRENT_USER/Software/IndirectX/Direct3D/Config`.
 | `EnableMotionBlur` | Motion blur | Graphics | `0` |
 | `EnableScreenEffects` | Screen effects | Graphics | `1` |
 | `EnableHighPrecisionRT` | High-precision render targets | Graphics | `0` |
-| `OptimisationResolutionMultiplier` | Preset render scale | Graphics | `75` |
+| `OptimisationResolutionMultiplier` | Preset render scale | Graphics | `75` (BatterySaver, Performance) / `100` (Graphics) / `50` (PerformancePlus) |
 | `MotionAimSettings/Enabled` | Motion aim | Motion | `0` |
 | `MotionAimSettings/SensitivityX` / `SensitivityY` | Motion aim sensitivity | Motion | `400.000000` |
 | `MaxFramesPerSecond` | Frame cap | Performance | `60` (engine subtree) |
 | `VulkanUseSeparateSubmitThread` | Separate Vulkan submit thread | Performance | `1` (engine subtree) |
 
-The graphics values above are from `GraphicsPreset`; the other three blocks are selectable in the
-app. Tier labels and the `AntiAliasingMode` ladder are inferred and need in-game confirmation.
+The graphics values above are from `GraphicsPreset`, except `OptimisationResolutionMultiplier`: the
+game stores `75` in `BatterySaverPreset` and `PerformancePreset`, `100` in `GraphicsPreset` and `50`
+in `PerformancePlusPreset`, so the control offers `75 %` alongside `50–100 %`. The other three blocks
+are selectable in the app. Tier labels and the `AntiAliasingMode` ladder are inferred and need
+in-game confirmation.
 Motion aim writes both `MotionAimSettings.Enabled` and `Setup.EnableMotionAim`.
 
 ## Open verification
