@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import dev.legendtuner.app.AppState
+import dev.legendtuner.app.data.ConfigDocument
 import dev.legendtuner.app.data.Control
 import dev.legendtuner.app.data.ControlKind
 import dev.legendtuner.app.data.TitleCatalog
@@ -136,9 +137,12 @@ fun TitleEditorScreen(
                 onSelect = { index -> onSelectFamily(catalog.families[index].id) }
             )
             Spacer(Modifier.height(12.dp))
-            if (catalog.familySelector == null) {
+            // Keyed off the stored file rather than the selected tab: switching tabs must not
+            // silence the note, and "not exposed" is only true when the title ships no selector.
+            val presetNote = presetNoticeFor(catalog, doc)
+            if (presetNote != null) {
                 Text(
-                    "The active in-game profile is not exposed for this title; these tabs edit the stored preset blocks.",
+                    presetNote,
                     style = MaterialTheme.typography.labelSmall,
                     color = Amber
                 )
@@ -638,3 +642,23 @@ private fun Notice(text: String) {
         )
     }
 }
+
+/**
+ * Copy shown under the family tabs. Only a title that ships no selector may claim the in-game
+ * profile is not exposed; a title that ships one but stores an unknown token gets the fallback
+ * note instead, because the app then opens its first family (Graphics).
+ */
+internal fun presetNoticeFor(catalog: TitleCatalog, doc: ConfigDocument): String? {
+    val selector = catalog.familySelector ?: return NO_SELECTOR_NOTICE
+    if (catalog.activeFamilyId(doc) != null) return null
+    val stored = doc.value(selector.absolutePath, selector.key)?.text?.trim()
+    if (stored.isNullOrEmpty()) {
+        return "No in-game profile is stored for this title; Graphics is shown by default and the " +
+            "tabs only change which preset block this screen edits."
+    }
+    return "The stored in-game profile \"$stored\" is not one of the known preset blocks; Graphics " +
+        "is shown by default and the tabs only change which preset block this screen edits."
+}
+
+private const val NO_SELECTOR_NOTICE =
+    "The active in-game profile is not exposed for this title; these tabs edit the stored preset blocks."

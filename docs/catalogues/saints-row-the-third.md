@@ -57,7 +57,10 @@ authored; the game ships no per-option tooltips, only confirmation dialogs.
 
 The three blocks have no label strings of their own; the UI exposes three mobile presets and
 `GfxMobilePreset` selects one. Block names are the best available mapping: **Battery Saver**,
-**Graphics**, **Performance**. Confirm by switching preset in-game and diffing the file.
+**Graphics**, **Performance**. Confirm by switching preset in-game and diffing the file. The app
+reads `GameOptions/GfxMobilePreset` only to pre-select the matching tab; it never writes the
+value, so switching tabs in the app does not change the in-game profile. A stored value that is
+not one of the three known tokens leaves the app on Graphics, its first family.
 
 ## Open verification
 

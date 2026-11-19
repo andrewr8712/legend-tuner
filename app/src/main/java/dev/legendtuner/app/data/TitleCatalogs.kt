@@ -42,6 +42,17 @@ object SaintsRowCatalog {
             PresetFamily("battery", "Battery saver", pathSuffix = listOf("BatterySaverPreset")),
             PresetFamily("performance", "Performance", pathSuffix = listOf("PerformancePreset"))
         ),
+        // GfxMobilePreset stores the family id itself, so the selector is read to pre-select the
+        // tab and is never written: switching tabs is an in-app view switch only.
+        familySelector = FamilySelector(
+            absolutePath = GAME_OPTIONS,
+            key = "GfxMobilePreset",
+            tokens = mapOf(
+                "battery" to "battery",
+                "graphics" to "graphics",
+                "performance" to "performance"
+            )
+        ),
         controls = listOf(
             Control(
                 "GfxShadow", "Shadow detail",
