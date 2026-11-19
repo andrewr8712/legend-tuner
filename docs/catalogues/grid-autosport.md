@@ -34,7 +34,10 @@ verified**: a plausible reading is `gfxconfig_` = GRAPHICS (live), `gfxconfig_hi
 before the labels ship.
 
 **Option vocabularies observed across the families:** `off`/`on`; `ultralow`, `low`, `medium`,
-`high`, `ultra`; `off`, `4xmsaa`, `8xmsaa`; `custom`. `gfxconfig_max_fps` is an integer (`30`, `60`).
+`high`, `ultra`, with `off` also stored as an extra first value on four ladder keys
+(`gfxconfig_mirrors`, `gfxconfig_groundCover`, `gfxconfig_anisotropic_filtering`,
+`gfxconfig_particles`); `off`, `4xmsaa`, `8xmsaa`; `custom`. `gfxconfig_max_fps` is an integer
+(`30`, `60`).
 
 ## Controls
 
@@ -43,15 +46,15 @@ before the labels ship.
 | `gfxconfig_shadows` | Shadows | Dynamic shadow maps for cars, trackside furniture and the crowd. Higher tiers raise map resolution, cascade distance and the number of casters. | Ultra Low → Ultra | Major CPU and GPU cost on full grids. |
 | `gfxconfig_shaders` | Shaders | Shading tier for track and car materials: surface response, specular detail and lighting model complexity. | Ultra Low → Ultra | Affects every lit pixel. |
 | `gfxconfig_textures` | Textures | Texture resolution and mip selection for tracks, cars and props. | Ultra Low → Ultra | High needs the HQ texture packs; costs VRAM and bandwidth. |
-| `gfxconfig_particles` | Particles | Density and softness of dust, smoke, sparks and tyre effects. | Ultra Low → Ultra | Spikes at race starts and collisions. |
+| `gfxconfig_particles` | Particles | Density and softness of dust, smoke, sparks and tyre effects. | Off, Ultra Low → Ultra | Spikes at race starts and collisions. `off` observed in the power-saver cache only (live and performance cache store `low`); choices are per control, so all three families offer Off — an unobserved write, not a contradicted one. |
 | `gfxconfig_crowd` | Crowd | Spectator count, animation rate and draw distance. | Ultra Low → Ultra | CPU-heavy on grandstands; low tier thins the crowd. |
 | `gfxconfig_vehicles` | Vehicles | Opponent car mesh detail, materials and LOD bias. | Ultra Low → Ultra | Scales with grid size. |
 | `gfxconfig_trees` | Trees | Track-side vegetation density, LOD and billboarding distance. | Ultra Low → Ultra | Alpha-tested foliage is fill-rate sensitive. |
 | `gfxconfig_objects` | Objects | Props, barriers, pit equipment and trackside clutter. | Ultra Low → Ultra | Draw-call heavy in pit lanes. |
 | `gfxconfig_track` | Track detail | Road surface decals, markings and track-side detail layers. | Ultra Low → Ultra | Small cost, visible at speed. |
 | `gfxconfig_water` | Water | Water shading, reflections and tessellation on wet circuits. | Ultra Low → Ultra | Only wet races. |
-| `gfxconfig_groundCover` | Ground cover | Grass, gravel scatter and small ground clutter. | Ultra Low → Ultra | Cheap at low tiers; fills gaps between track and scenery. |
-| `gfxconfig_mirrors` | Mirrors | Planar mirror pass for the rear-view mirrors. | Ultra Low → Ultra | Renders the scene a second time. |
+| `gfxconfig_groundCover` | Ground cover | Grass, gravel scatter and small ground clutter. | Off, Ultra Low → Ultra | `off` observed in all three families. Cheap at low tiers; fills gaps between track and scenery. |
+| `gfxconfig_mirrors` | Mirrors | Planar mirror pass for the rear-view mirrors. | Off, Ultra Low → Ultra | `off` observed in all three families. Renders the scene a second time. |
 | `gfxconfig_car_reflection` | Car reflections | Environment reflection resolution and update rate on car paint. | Ultra Low → Ultra | Visible on every car in frame. |
 | `gfxconfig_cloth` | Cloth | Flags, banners and soft-body cloth shading and simulation detail. | Ultra Low → Ultra | Minor unless many flags are on screen. |
 | `gfxconfig_skidmarks` | Skidmarks | Rubber marks left on the road and how long they persist. | Off / On | Persistent decals cost memory. |
@@ -63,7 +66,7 @@ before the labels ship.
 | `gfxconfig_dynamic_ambient_occ_soft` | Soft ambient occlusion | Blurs the AO result for a softer, wider contact shadow. | Off / On | Small extra cost over AO. |
 | `gfxconfig_intel_aoit` | Intel AOIT | Order-independent transparency for foliage and particles on supported GPUs. | Off / On | Vendor-specific; ignored elsewhere. |
 | `gfxconfig_avsm` | AVSM | Adaptive volumetric shadow maps for particle shadows. | Off / On | Expensive; off by default on this device. |
-| `gfxconfig_anisotropic_filtering` | Anisotropic filtering | Texture sharpness on surfaces viewed at a grazing angle, such as the road ahead. | Ultra Low → Ultra | Cheap; usually worth raising first. |
+| `gfxconfig_anisotropic_filtering` | Anisotropic filtering | Texture sharpness on surfaces viewed at a grazing angle, such as the road ahead. | Off, Ultra Low → Ultra | `off` observed in the performance cache only (live stores `high`, power saver `low`); choices are per control, so all three families offer Off — an unobserved write, not a contradicted one. Cheap; usually worth raising first. |
 | `gfxconfig_multisampling` | Anti-aliasing | MSAA sample count for geometric edges. | Off / 4× / 8× | 8× is a large bandwidth cost on a tablet. |
 | `gfxconfig_max_fps` | Frame rate limit | Cap applied by the graphics preset. | 30 / 60 | Integer value; the live set is separate from the two preset sets. |
 | `gfxconfig_ai_count` | AI count | Density of AI-car visual and audio updates. | Ultra Low → Ultra | Semantics are the least certain row here; verify in-game before exposing a friendly label. |
@@ -101,3 +104,7 @@ backbuffer keys are shown only in Raw XML.
 2. Confirm which of `ai_count`, `voice_count` and `second_screen` the in-game menu actually exposes;
    if it does not, leave them in All values only.
 3. Change one control per group, quit, and confirm the key and token that changed.
+4. Confirm that Off is accepted on `gfxconfig_anisotropic_filtering` and `gfxconfig_particles` in the
+   families where the fixture never stored it. Choices are per control (a family only rewrites the key
+   prefix), so the app offers Off on all three families for both keys; that write is unobserved, not
+   contradicted. GRID Autosport is not installed on the TB520FU, so it cannot be checked in-game.

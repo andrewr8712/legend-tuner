@@ -218,6 +218,13 @@ private fun quality5(prefix: String = "q"): List<ControlChoice> = listOf(
     ControlChoice("ultra", "Ultra")
 )
 
+/**
+ * The quality ladder plus a leading `off`, for the four GRID Autosport ladder keys that the game
+ * itself can disable. Kept separate from [quality5] because the other sixteen ladder keys never
+ * store `off` in the fixture, so offering it there would be an unobserved value.
+ */
+private fun quality5WithOff(): List<ControlChoice> = listOf(ControlChoice("off", "Off")) + quality5()
+
 private fun onOffText(): List<ControlChoice> = listOf(
     ControlChoice("off", "Off"),
     ControlChoice("on", "On")
@@ -259,6 +266,10 @@ object GridAutosportCatalog {
     private fun q(key: String, label: String, description: String, group: String = IMAGE, note: String? = null) =
         Control(key, label, description, group, ControlKind.CHOICE, quality5(), note = note)
 
+    /** A ladder control whose key can also store `off`, so the choice list starts with Off. */
+    private fun qOff(key: String, label: String, description: String, group: String = IMAGE) =
+        Control(key, label, description, group, ControlKind.CHOICE, quality5WithOff())
+
     private fun toggle(key: String, label: String, description: String, group: String = IMAGE) =
         Control(key, label, description, group, ControlKind.TOGGLE, onOffText())
 
@@ -286,7 +297,7 @@ object GridAutosportCatalog {
                 "gfxconfig_car_reflection", "Car reflections",
                 "Environment reflection resolution and update rate on car paint. Visible on every car in frame."
             ),
-            q(
+            qOff(
                 "gfxconfig_mirrors", "Mirrors",
                 "Planar mirror pass for the rear-view mirrors. Renders the scene a second time, so it scales with track complexity."
             ),
@@ -306,7 +317,7 @@ object GridAutosportCatalog {
                 "gfxconfig_intel_aoit", "Intel AOIT",
                 "Order-independent transparency for foliage and particles on supported GPUs. Vendor-specific; ignored elsewhere."
             ),
-            q(
+            qOff(
                 "gfxconfig_anisotropic_filtering", "Anisotropic filtering",
                 "Texture sharpness on surfaces seen at a grazing angle, such as the road ahead. Cheap, so raise it first."
             ),
@@ -346,7 +357,7 @@ object GridAutosportCatalog {
                 "Spectator count, animation rate and draw distance. CPU-heavy on grandstands; low tiers thin the crowd.",
                 DETAIL
             ),
-            q(
+            qOff(
                 "gfxconfig_groundCover", "Ground cover",
                 "Grass, gravel scatter and small ground clutter. Cheap at low tiers; fills gaps between track and scenery.",
                 DETAIL
@@ -366,7 +377,7 @@ object GridAutosportCatalog {
                 "Rubber marks left on the road and how long they persist. Persistent decals cost memory.",
                 DETAIL, ControlKind.TOGGLE, onOffText()
             ),
-            q(
+            qOff(
                 "gfxconfig_particles", "Particles",
                 "Density and softness of dust, smoke, sparks and tyre effects. Spikes at race starts and collisions.",
                 DETAIL
