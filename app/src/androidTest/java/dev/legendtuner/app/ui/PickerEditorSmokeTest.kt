@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -119,7 +119,8 @@ class PickerEditorSmokeTest {
         }
 
         awaitPicker()
-        compose.onNodeWithContentDescription(title.label, substring = true).assertExists()
+        compose.onNodeWithTag("title-test-title")
+            .assertTextContains(title.label, substring = true)
         compose.onNodeWithTag("title-test-title").performClick()
         compose.onNodeWithTag("editor").assertExists()
         compose.onNodeWithTag("save").assertIsEnabled().performClick()

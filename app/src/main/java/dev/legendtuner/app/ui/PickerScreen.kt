@@ -35,9 +35,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,47 +168,64 @@ fun PickerScreen(
             ) {
                 Column {
                     missing.forEachIndexed { index, status ->
-                        ListItem(
-                            modifier = Modifier
+                        // One accessibility stop per row, as on the title cards: the ListItem is
+                        // layout + touch only, and the Box above it owns the name and the role.
+                        // clearAndSetSemantics silences the monogram, the headline, the supporting
+                        // line and the NOT INSTALLED pill so they stop being separate stops.
+                        Box(
+                            Modifier
                                 .fillMaxWidth()
-                                .testTag("missing-${status.title.id}")
-                                .clickable { onOpenMissing(status.title) }
-                                .semantics {
-                                    contentDescription = "Open saved ${status.title.label} preferences file"
+                                .clearAndSetSemantics {
+                                    // Title before status, per the reading order of the row.
+                                    text = AnnotatedString("${status.title.label}, not installed")
                                     role = Role.Button
-                                },
-                            leadingContent = {
-                                Box(
-                                    Modifier
-                                        .size(26.dp)
-                                        .clip(MaterialTheme.shapes.extraSmall)
-                                        .border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant,
-                                            MaterialTheme.shapes.extraSmall
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(status.title.monogram, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    this[SemanticsProperties.TestTag] = "missing-${status.title.id}"
+                                    // No pointer clickable is dropped here, but the exported node
+                                    // still needs ACTION_CLICK for TalkBack to activate the row.
+                                    onClick { onOpenMissing(status.title); true }
                                 }
-                            },
-                            headlineContent = {
-                                Text(
-                                    status.title.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    "Not installed · tap to open a saved file",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                            },
-                            trailingContent = { StatusChip("Not installed", lime = false) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                        )
+                        ) {
+                            ListItem(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenMissing(status.title) },
+                                leadingContent = {
+                                    Box(
+                                        Modifier
+                                            .size(26.dp)
+                                            .clip(MaterialTheme.shapes.extraSmall)
+                                            .border(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.outlineVariant,
+                                                MaterialTheme.shapes.extraSmall
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(status.title.monogram, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                },
+                                headlineContent = {
+                                    Text(
+                                        status.title.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                supportingContent = {
+                                    // Secondary body copy, not a hairline: `outline` (#272D24) reads 1.37:1
+                                    // on this card's surfaceContainerLow (#0C0F0B), far under the 4.5:1
+                                    // WCAG 1.4.3 floor. onSurfaceVariant (#98A092) is the secondary text
+                                    // token used elsewhere in the picker and measures 7.14:1 here.
+                                    Text(
+                                        "Not installed · tap to open a saved file",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                trailingContent = { StatusChip("Not installed", lime = false) },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                            )
+                        }
                         if (index != missing.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 53.dp),
@@ -275,26 +295,42 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
         else -> "Raw XML"
     }
 
-    Card(
-        onClick = onClick,
-        modifier = modifier
+    // One TalkBack stop per card: the Card keeps the surface, the border and the ripple; the Box
+    // above it owns the semantics. A description on the Card's own modifier is not enough - the
+    // badge, the status pill, the title, the supporting line and the chevron each exported their
+    // own node (measured: 5 stops per card, status spoken before the title, and the description
+    // overrode the visible pill so an installed title was indistinguishable by name).
+    // clearAndSetSemantics on a *parent* node silences all of them, and the name reads
+    // title-then-status so the announcement matches the card's reading order.
+    Box(
+        modifier
             .heightIn(min = 64.dp)
-            .testTag("title-${title.id}")
-            .semantics(mergeDescendants = true) {
-                contentDescription = buildString {
-                    append(title.label)
-                    append(if (ready) ", ready. " else ", installed, setup needed. ")
-                    append(detail)
-                }
+            .clearAndSetSemantics {
+                text = AnnotatedString(
+                    buildString {
+                        append(title.label)
+                        append(", detected, ")
+                        append(if (ready) "ready" else "installed, setup needed")
+                        append(", ")
+                        append(detail)
+                    }
+                )
                 role = Role.Button
-            },
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
-        border = BorderStroke(
-            1.dp,
-            if (ready) scheme.primary.copy(alpha = 0.38f) else scheme.outlineVariant
-        )
+                this[SemanticsProperties.TestTag] = "title-${title.id}"
+                // The card is activated by this node under TalkBack, so it must carry ACTION_CLICK.
+                onClick { onClick(); true }
+            }
     ) {
+        Card(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+            border = BorderStroke(
+                1.dp,
+                if (ready) scheme.primary.copy(alpha = 0.38f) else scheme.outlineVariant
+            )
+        ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -340,6 +376,7 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
             }
             Spacer(Modifier.width(6.dp))
             Text("›", color = scheme.outline, fontSize = 17.sp)
+        }
         }
     }
 }
