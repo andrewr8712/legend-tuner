@@ -120,6 +120,47 @@ class SchemeTest {
         }
     }
 
+    /**
+     * WCAG 2.1 SC 1.4.11 (non-text contrast): the outline tones carry the entire
+     * "this is a control" signal for unfilled buttons — a `GhostButton` fill is
+     * 1.05:1 against its container — so they must clear 3:1 on every surface tier
+     * a control can sit on. Locks the regression that shipped #272D24/#20251F at
+     * 1.30:1 and 1.18:1.
+     */
+    @Test
+    fun `non-text boundary roles clear the 3 to 1 floor on every surface tier`() {
+        val tiers = listOf(
+            "surfaceContainerLowest" to scheme.surfaceContainerLowest,
+            "surfaceContainerLow" to scheme.surfaceContainerLow,
+            "surfaceContainer" to scheme.surfaceContainer,
+            "surfaceContainerHigh" to scheme.surfaceContainerHigh,
+            "surfaceContainerHighest" to scheme.surfaceContainerHighest,
+            "background" to scheme.background,
+            "surface" to scheme.surface
+        )
+        val roles = listOf("outline" to scheme.outline, "outlineVariant" to scheme.outlineVariant)
+
+        roles.forEach { (role, color) ->
+            tiers.forEach { (tierName, tier) ->
+                val ratio = contrast(color, tier)
+                assertTrue(
+                    "$role (${hex(color)}) on $tierName (${hex(tier)}) is %.2f:1, below the 3:1 "
+                        .format(ratio) + "non-text minimum — a border or divider at this tone is not a visible boundary",
+                    ratio >= 3.0f
+                )
+            }
+        }
+    }
+
+    /** The two boundary tones must stay distinguishable so a divider never reads as a control outline. */
+    @Test
+    fun `outline is the stronger of the two boundary tones`() {
+        assertTrue(
+            "outline (${hex(scheme.outline)}) must be lighter than outlineVariant (${hex(scheme.outlineVariant)})",
+            scheme.outline.luminance() > scheme.outlineVariant.luminance()
+        )
+    }
+
     @Test
     fun `shape scale exposes five roles in ascending corner order`() {
         val density = Density(1f)
