@@ -264,6 +264,53 @@ class GenericDocumentTest {
     }
 
     @Test
+    fun saintsRowPostEffectsResolveOutsideEveryPresetBlock() {
+        val title = FeralTitles.ALL.first { it.id == "saints-row-3" }
+        val catalog = title.titleCatalog!!
+        val root = title.valueRoot!!
+        val doc = load("saintsrow3-preferences-sample.xml")
+        val gameOptions = listOf(
+            "HKEY_CURRENT_USER", "Software", "Feral Interactive", "Saints Row The Third",
+            "Setup", "GameOptions"
+        )
+        val keys = listOf("GfxDoF", "GfxMotionBlur", "GfxFilmGrain")
+
+        assertEquals("post effects group", keys, catalog.controlsFor("Post effects").map { it.key })
+        assertEquals(listOf("graphics", "battery", "performance"), catalog.families.map { it.id })
+
+        catalog.families.forEach { family ->
+            val scoped = catalog.withFamily(family)
+            keys.forEach { key ->
+                val control = scoped.find(key)!!
+                assertEquals("$key kind", ControlKind.TOGGLE, control.kind)
+                assertEquals("$key choices", listOf("off", "on"), control.choices.map { it.token })
+                assertEquals(
+                    "$key path under ${family.id}",
+                    gameOptions,
+                    TitleCatalogEngine.targetPath(root, scoped, control)
+                )
+                assertEquals("$key name under ${family.id}", key, scoped.keyFor(control))
+                assertEquals(
+                    "$key value under ${family.id}",
+                    "off",
+                    TitleCatalogEngine.token(doc, root, scoped, control)
+                )
+                assertEquals(
+                    "$key display under ${family.id}",
+                    "Off",
+                    TitleCatalogEngine.display(doc, root, scoped, control)
+                )
+            }
+        }
+
+        val graphics = catalog.withFamily(catalog.family("graphics"))
+        val dof = graphics.find("GfxDoF")!!
+        assertTrue(TitleCatalogEngine.write(doc, root, graphics, dof, "on"))
+        assertEquals("on", TitleCatalogEngine.value(doc, root, graphics, dof)?.text)
+        assertEquals("On", TitleCatalogEngine.display(doc, root, graphics, dof))
+    }
+
+    @Test
     fun invertedHitmanToggleWritesTheRawInverseAndDisplaysTheLogicalValue() {
         val title = FeralTitles.ALL.first { it.id == "hitman-blood-money" }
         val catalog = title.titleCatalog!!.withFamily(title.titleCatalog!!.family("graphics"))

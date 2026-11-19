@@ -18,6 +18,7 @@ private fun intToggle() = listOf(ControlChoice("0", "Off"), ControlChoice("1", "
 
 object SaintsRowCatalog {
     private const val IMAGE = "Image quality"
+    private const val EFFECTS = "Post effects"
     private const val SCENE = "Scene detail"
     private const val PERF = "Performance"
     private const val DISPLAY = "Display"
@@ -36,7 +37,7 @@ object SaintsRowCatalog {
         Control(key, label, description, SCENE, ControlKind.CHOICE, tier3, note = TIERS)
 
     val catalog = TitleCatalog(
-        groups = listOf(IMAGE, SCENE, PERF, DISPLAY, CONTROLS),
+        groups = listOf(IMAGE, EFFECTS, SCENE, PERF, DISPLAY, CONTROLS),
         families = listOf(
             PresetFamily("graphics", "Graphics", pathSuffix = listOf("GraphicsPreset")),
             PresetFamily("battery", "Battery saver", pathSuffix = listOf("BatterySaverPreset")),
@@ -89,6 +90,31 @@ object SaintsRowCatalog {
                 "GfxCubemapReflections", "Cubemap reflections",
                 "Reflection probes for cars and glass, including dynamic objects in the reflection.",
                 IMAGE, ControlKind.TOGGLE, intToggle()
+            ),
+
+            Control(
+                "GfxDoF", "Depth of field",
+                "Post-process defocus that blurs the background and foreground away from the focal point.",
+                EFFECTS, ControlKind.TOGGLE, textToggle(),
+                absolutePath = GAME_OPTIONS,
+                ignoreSuffix = true,
+                note = "Only off is observed on device; on is the game's toggle token as shipped for GfxSSLR."
+            ),
+            Control(
+                "GfxMotionBlur", "Motion blur",
+                "Camera and object blur applied during fast movement, such as driving or swinging the camera.",
+                EFFECTS, ControlKind.TOGGLE, textToggle(),
+                absolutePath = GAME_OPTIONS,
+                ignoreSuffix = true,
+                note = "Only off is observed on device; on is the game's toggle token as shipped for GfxSSLR."
+            ),
+            Control(
+                "GfxFilmGrain", "Film grain",
+                "Film-grain overlay across the whole image for a textured, cinematic look.",
+                EFFECTS, ControlKind.TOGGLE, textToggle(),
+                absolutePath = GAME_OPTIONS,
+                ignoreSuffix = true,
+                note = "Only off is observed on device; on is the game's toggle token as shipped for GfxSSLR."
             ),
 
             scene(

@@ -41,17 +41,19 @@ authored; the game ships no per-option tooltips, only confirmation dialogs.
 | `MotionAimSettings/Enabled` | Motion aim | Enables tilt/motion aiming. The game resets the neutral point after unpausing; hold the device comfortably and pause/resume to calibrate. | `0` |
 | `MotionAimSettings/SensitivityX` / `SensitivityY` | Motion aim sensitivity | Sensitivity for tilt aiming. The app writes the same value to both axes. | `400.000000` |
 | `GameOptions/VcpEnableGyroControls` | Gyro controls | Vehicle gyroscopic steering, separate from on-foot motion aim. | `0` |
+| `GameOptions/GfxDoF` | Depth of field | Post-process defocus that blurs the background and foreground away from the focal point. | `off`, `on` — only `off` is observed; `on` is the toggle token the game ships for `GfxSSLR`. |
+| `GameOptions/GfxMotionBlur` | Motion blur | Camera and object blur applied during fast movement, such as driving or swinging the camera. | `off`, `on` — only `off` is observed; `on` is the toggle token the game ships for `GfxSSLR`. |
+| `GameOptions/GfxFilmGrain` | Film grain | Film-grain overlay across the whole image for a textured, cinematic look. | `off`, `on` — only `off` is observed; `on` is the toggle token the game ships for `GfxSSLR`. |
 
 ## Registry-only values (not guided)
 
 These keys are present in the game's registry and in `testdata/saintsrow3-preferences-sample.xml`,
 but `SaintsRowCatalog` ships no control for any of them, so the app neither offers nor writes them.
-The `Gfx*` post-effect, frame-override, character and preset keys below live in `Setup/GameOptions`;
+The `Gfx*` frame-override, character and preset keys below live in `Setup/GameOptions`;
 the scaler and reflection-fade keys sit in each preset block, the rest directly under `Setup`.
 Their editable vocabularies are unverified — dynamic-resolution bounds, sharpen and LOD multipliers
-with no observed scale, an `array` of available caps, and post-effect toggles whose interaction with
-the presets is unconfirmed — so no value list is presented here. Observed samples live in the
-fixture, not in this table.
+with no observed scale, and an `array` of available caps — so no value list is presented here.
+Observed samples live in the fixture, not in this table.
 
 | Key | Label | Description | Type / Options |
 |---|---|---|---|
@@ -63,9 +65,6 @@ fixture, not in this table.
 | `GfxCubemapSpecFadeDistSqEnd` | Reflection fade end | Distance, squared, where car and glass reflections stop. | Not guided — `double`; permitted range not verified. |
 | `GfxMobilePreset` | Active preset | Which block the game applies: `battery`, `graphics`, `performance`. | Not guided — `string`; preset choice is the app's preset tabs, and `SaintsRowCatalog` declares no family selector for this key. |
 | `GfxAdvancedGraphics` | Advanced graphics | Unlocks the in-game per-setting menu. | Not guided — `integer`; the app has no Advanced switch and does not edit this key. |
-| `GfxDoF` | Depth of field | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
-| `GfxMotionBlur` | Motion blur | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
-| `GfxFilmGrain` | Film grain | Post effect applied regardless of preset. | Not guided — `string`; interaction with the presets unconfirmed. |
 | `GfxOverrideFpsEnabled` | Frame rate override switch | Enables the manual frame cap. | Not guided — `integer`; semantics against the preset caps not verified. |
 | `GfxOverrideFps` | Frame rate override cap | Manual cap applied while the override is enabled. | Not guided — `integer`; permitted values not verified. |
 | `GfxAvailableOverrideFps` | Available frame caps | `array` of values the game's own UI offers. | Not guided — `array`; the app has no control kind for it. |
