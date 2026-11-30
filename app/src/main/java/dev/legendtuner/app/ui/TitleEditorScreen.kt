@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import dev.legendtuner.app.AppState
@@ -239,14 +242,24 @@ fun TitleEditorScreen(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             }
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            // The sheet body is sized by its content and 0.92 of the space the sheet is
+            // given is a MAXIMUM, never a fixed size: a two-option control gets a short
+            // sheet with no dead band, while a long option list clamps here and scrolls
+            // inside the inspector's own scroll container.
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                val capHeight = if (maxHeight.value.isFinite()) {
+                    maxHeight * 0.92f
+                } else {
+                    // Defensive: BoxWithConstraints should always be bounded inside the
+                    // sheet. Fall back to the window height rather than no cap at all.
+                    with(LocalConfiguration.current) { screenHeightDp.dp * 0.92f }
+                }
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .widthIn(max = 760.dp)
-                        // Bound the sheet body so the scroll viewport has a finite
-                        // height instead of clipping the tail past the screen.
-                        .fillMaxHeight(0.92f)
+                        // 0.92 is the ceiling for the body, not its size.
+                        .heightIn(max = capHeight)
                 ) {
                     Row(
                         Modifier
@@ -268,23 +281,59 @@ fun TitleEditorScreen(
                             )
                         }
                     }
-                    ControlInspector(
-                        control = sheetControl,
-                        catalog = activeCatalog,
-                        doc = doc,
-                        root = root,
-                        revision = state.revision,
-                        onUpdate = onUpdate,
-                        onClose = dismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        embedded = true,
-                        showInlineClose = false
-                    )
+                    CappedToContentHeight {
+                        ControlInspector(
+                            control = sheetControl,
+                            catalog = activeCatalog,
+                            doc = doc,
+                            root = root,
+                            revision = state.revision,
+                            onUpdate = onUpdate,
+                            onClose = dismiss,
+                            modifier = Modifier.fillMaxWidth(),
+                            embedded = true,
+                            showInlineClose = false
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Gives [content] the height it needs and never more.
+ *
+ * The embedded [ControlInspector] wraps its body in `Column(fillMaxSize())` around a
+ * `weight(1f)` scroll viewport, so it takes whatever height it is measured with: placed
+ * directly in the sheet with `weight(1f)` it swallowed the whole 0.92 cap even for a
+ * two-option control, leaving the option list stranded in a full-height viewport. Asking
+ * the child for its max intrinsic height first tells us what it actually contains
+ * (`verticalScroll` forwards intrinsics to its content), and the real measure call then
+ * bounds the child to exactly that — so the inner scroll viewport is content-sized, needs
+ * no scrolling, and only starts scrolling once the sheet's cap is reached.
+ *
+ * The intrinsic pass is a second measurement of this small subtree on layout; it is
+ * bounded by the option count (≤ a couple of dozen rows), not by content length.
+ */
+@Composable
+internal fun CappedToContentHeight(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val child = measurables.first()
+        val wanted = child.maxIntrinsicHeight(constraints.maxWidth)
+        val height = wanted.coerceIn(0, constraints.maxHeight)
+        val placeable = child.measure(
+            Constraints(
+                minWidth = constraints.minWidth,
+                maxWidth = constraints.maxWidth,
+                minHeight = 0,
+                maxHeight = height
+            )
+        )
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
     }
 }
 
