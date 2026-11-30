@@ -149,7 +149,8 @@ with the app.
 |---|---|---|
 | App mark (SVG) | `docs/website/config-tuner-mark.svg` | Lime “L + signal bars” on near-black; derived from the launcher icon |
 | Design tokens | `docs/website/design-tokens.css` | Exact app palette, type stacks, spacing |
-| Current picker | `docs/website/picker-1.4.0.png` | 1600×900; 18 installed titles visible |
+| Current picker | `docs/website/assets/shots/picker.png` | 1600×900; the image the site actually serves. Recaptured for 1.4.0 on the TB520FU (landscape, status bar and gesture pill cropped); shows that device's 2 installed titles |
+| Release archive | `docs/website/picker-1.4.0.png` | Frozen per-release copy; not served by `index.html` |
 | Older screenshots | `docs/screenshots/*.png` | Real device captures; picker is from an older release |
 | App icon vector | `app/src/main/res/drawable/ic_launcher_foreground.xml` | Source for the mark |
 | Title list | `README.md` | Authoritative 19-title table |
