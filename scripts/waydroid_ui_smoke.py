@@ -90,9 +90,15 @@ class Smoke:
             raise UiError(f"could not parse UI hierarchy: {e}") from e
 
     def find(self, text: str, *, x_min: int = 0, exact: bool = True) -> tuple[int, int, int, int] | None:
-        for node in self.dump().iter("node"):
-            label = (node.get("text") or node.get("content-desc") or "").strip()
-            if label_matches(label, text, exact):
+        # Two passes: painted text first, merged content descriptions second. A card can
+        # export both, and preferring the painted label keeps option rows and menu items
+        # tapping the same node they always did; the content-desc pass is what finds the
+        # cards whose TalkBack name replaced their visible text.
+        for attr in ("text", "content-desc"):
+            for node in self.dump().iter("node"):
+                label = (node.get(attr) or "").strip()
+                if not label or not label_matches(label, text, exact):
+                    continue
                 match = BOUNDS.match(node.get("bounds", ""))
                 if not match:
                     continue
