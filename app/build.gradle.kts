@@ -108,7 +108,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
@@ -117,6 +117,10 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    // Icons used to arrive transitively through material3 1.3.x. material3 1.4.0 no longer
+    // pulls them in, so the six files that import androidx.compose.material.icons need it
+    // declared. The BOM still manages the version (1.7.8 on 2026.06.01).
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material3.adaptive:adaptive:1.1.0")
     // Pinned: adaptive 1.1.0 is compiled against window-core 1.3.0, and 1.4.0 (the first
     // release with the L/XL size classes) would drag Compose 1.10 in.
@@ -130,7 +134,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.06.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:core:1.7.0")
