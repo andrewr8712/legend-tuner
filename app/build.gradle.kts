@@ -117,10 +117,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    // Icons used to arrive transitively through material3 1.3.x. material3 1.4.0 no longer
-    // pulls them in, so the six files that import androidx.compose.material.icons need it
-    // declared. The BOM still manages the version (1.7.8 on 2026.06.01).
-    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material3.adaptive:adaptive:1.1.0")
     // Pinned: adaptive 1.1.0 is compiled against window-core 1.3.0, and 1.4.0 (the first
     // release with the L/XL size classes) would drag Compose 1.10 in.

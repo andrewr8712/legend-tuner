@@ -27,8 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -275,7 +273,7 @@ fun TitleEditorScreen(
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = dismiss, modifier = Modifier.size(48.dp)) {
                             Icon(
-                                Icons.Default.Close,
+                                LegendIcons.Close,
                                 contentDescription = "Close setting details",
                                 tint = Muted
                             )
@@ -546,7 +544,7 @@ private fun ControlInspector(
                                     }
                                 }
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = null, tint = Dim)
+                            Icon(LegendIcons.Close, contentDescription = null, tint = Dim)
                         }
                     }
                 }
