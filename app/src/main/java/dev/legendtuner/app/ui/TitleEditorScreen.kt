@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -298,21 +299,44 @@ private fun GroupCard(
 ) {
     val controls = catalog.controlsFor(group)
     Panel(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                group.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
-                color = Muted
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${controls.size} SETTINGS",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                color = Dim
-            )
+        // At font_scale 2.0 the heading and its count no longer fit one line: both keep
+        // their intrinsic width, the spacer collapses to zero and they draw over each
+        // other ("IMAGE QUALITYSETTING / S"). Large text stacks them instead of
+        // shrinking the labels, and normal text keeps the single row.
+        BoxWithConstraints {
+            val stacked = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.7f
+            val heading = @Composable {
+                Text(
+                    group.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                    color = Muted
+                )
+            }
+            val count = @Composable {
+                Text(
+                    "${controls.size} SETTINGS",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                    color = Dim
+                )
+            }
+            if (stacked) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    heading()
+                    count()
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    heading()
+                    Spacer(Modifier.weight(1f))
+                    count()
+                }
+            }
         }
         DividerLine()
         controls.forEachIndexed { index, control ->
