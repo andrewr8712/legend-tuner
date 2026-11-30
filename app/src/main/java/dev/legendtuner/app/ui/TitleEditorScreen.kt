@@ -647,6 +647,16 @@ private fun stateCased(kind: ControlKind): String = when (kind) {
     ControlKind.READONLY -> "READ ONLY"
 }
 
+/** Widest the peer-view tab strip is allowed to get before it stops reading as one control. */
+private val TabStripMaxWidth = 600.dp
+
+/**
+ * Column width at which the equal-width strip stops filling and takes [TabStripMaxWidth].
+ * 840dp is the large-window breakpoint: below it the column is a compact/medium pane, where
+ * a full-width strip is the right affordance.
+ */
+private val TabStripBoundMinWidth = 840.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FamilyTabs(
@@ -697,14 +707,23 @@ private fun FamilyTabs(
     // families; beyond three they need their intrinsic width, or a 400dp phone
     // clips every label, so switch to the scrolling variant.
     if (labels.size <= 3 && !largeText) {
-        PrimaryTabRow(
-            selectedTabIndex = selectedIndex,
-            containerColor = scheme.surface,
-            contentColor = scheme.onSurfaceVariant,
-            indicator = indicator,
-            divider = divider,
-            tabs = tabs
-        )
+        // A strip that fills an expanded window gives each family ~450dp, which reads as
+        // three buttons rather than a peer-view switcher. Past the column width at which
+        // the equal-width row would itself exceed the bound, keep the M3 bounded-content
+        // width and centre the strip; narrower columns (tablet portrait, a 600dp window)
+        // still fill, which is what a small window needs.
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val bounded = maxWidth >= TabStripBoundMinWidth
+            PrimaryTabRow(
+                selectedTabIndex = selectedIndex,
+                modifier = if (bounded) Modifier.widthIn(max = TabStripMaxWidth) else Modifier,
+                containerColor = scheme.surface,
+                contentColor = scheme.onSurfaceVariant,
+                indicator = indicator,
+                divider = divider,
+                tabs = tabs
+            )
+        }
     } else {
         PrimaryScrollableTabRow(
             selectedTabIndex = selectedIndex,
