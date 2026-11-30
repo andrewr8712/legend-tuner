@@ -255,6 +255,10 @@ def navigate(serial: str, screen: str) -> None:
         except Exception as e:  # UiError from the smoke harness
             raise GateError(f"could not reach the titled route: {e}") from e
         time.sleep(2)
+    if screen == "setup":
+        # The route cards ("Root", "Shizuku", "Manual file") are the setup screen.
+        # Importing a file would leave it for the dashboard, so stop here.
+        return
     remote = "/sdcard/Download/verify-ui-fixture.xml"
     adb(serial, "push", str(FIXTURE), remote)
     adb(serial, "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
