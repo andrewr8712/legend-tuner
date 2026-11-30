@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -630,6 +631,11 @@ private fun FamilyTabs(
     onSelect: (Int) -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    // At font_scale 2.0 an equal-width tab is narrower than "Performance cache", and the
+    // single-line ellipsis hid the preset name the tab exists to show. Large text gets a
+    // two-line label and the intrinsic-width scrolling row, so the full name is always
+    // readable; normal text keeps the equal-width peer-view switcher unchanged.
+    val largeText = LocalDensity.current.fontScale >= 1.7f
     // Selection is expressed through the scheme, not a hand-mixed lime border:
     // the label takes onSecondaryContainer and the 3dp indicator secondaryContainer
     // (the M3 tab indicator token set), over the surface container used by the screen.
@@ -654,7 +660,7 @@ private fun FamilyTabs(
                         label,
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        maxLines = if (largeText) 2 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -666,7 +672,7 @@ private fun FamilyTabs(
     // Equal-width primary tabs read as a peer-view switcher while there are few
     // families; beyond three they need their intrinsic width, or a 400dp phone
     // clips every label, so switch to the scrolling variant.
-    if (labels.size <= 3) {
+    if (labels.size <= 3 && !largeText) {
         PrimaryTabRow(
             selectedTabIndex = selectedIndex,
             containerColor = scheme.surface,
