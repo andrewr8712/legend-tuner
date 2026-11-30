@@ -83,6 +83,12 @@ import dev.legendtuner.app.ui.theme.Muted
 import dev.legendtuner.app.ui.theme.Surface
 import dev.legendtuner.app.ui.theme.SurfaceHigh
 
+/**
+ * Upper bound on the compact setting-details sheet: a fraction of the window height it
+ * may occupy. The sheet is content-sized below this; longer option lists scroll inside it.
+ */
+private const val SHEET_MAX_HEIGHT_FRACTION = 0.92f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitleEditorScreen(
@@ -239,14 +245,19 @@ fun TitleEditorScreen(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
             }
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            // 0.92 of the window is the sheet's *maximum* height, not its size. A short
+            // option list (two or five rows) gets a short sheet instead of a tall one
+            // with the list pinned to the top and half a screen of dead space below it;
+            // a long list grows to the cap and then scrolls inside it. The cap is
+            // measured here rather than hardcoded so the scroll viewport still has a
+            // finite height instead of clipping the tail past the screen.
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                val bodyMaxHeight = maxHeight * SHEET_MAX_HEIGHT_FRACTION
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .widthIn(max = 760.dp)
-                        // Bound the sheet body so the scroll viewport has a finite
-                        // height instead of clipping the tail past the screen.
-                        .fillMaxHeight(0.92f)
+                        .heightIn(max = bodyMaxHeight)
                 ) {
                     Row(
                         Modifier
@@ -276,9 +287,9 @@ fun TitleEditorScreen(
                         revision = state.revision,
                         onUpdate = onUpdate,
                         onClose = dismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                        // No weight here: the inspector sizes to its content and the
+                        // Column's heightIn cap turns into the scroll viewport above it.
+                        modifier = Modifier.fillMaxWidth(),
                         embedded = true,
                         showInlineClose = false
                     )
@@ -455,10 +466,16 @@ private fun ControlInspector(
         // which reads as truncated text. In the docked panel it is pinned below the
         // scroll viewport instead, so it is always rendered whole; the options above
         // keep the full remaining height and stay scrollable.
-        Column(Modifier.fillMaxSize()) {
+        // The docked panel owns a fixed-height column (356dp wide, full height). Inside
+        // the compact sheet the same column must be content-sized: filling here would
+        // stretch the sheet back to its 0.92 cap no matter how short the option list is.
+        Column(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
             Column(
                 Modifier
-                    .weight(1f)
+                    // fill = false in the sheet: the scroll viewport takes the height of
+                    // its content up to the sheet's cap, so a two-row list ends the sheet
+                    // right after the stored key instead of after a blank screen.
+                    .weight(1f, fill = !embedded)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(
