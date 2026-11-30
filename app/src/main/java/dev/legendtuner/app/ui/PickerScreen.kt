@@ -133,7 +133,7 @@ fun PickerScreen(
                         color = Muted
                     )
                     Spacer(Modifier.height(4.dp))
-                    GhostButton("Open a preferences file", onOpenFile, modifier = Modifier.testTag("empty-open-file"))
+                    GhostButton("Open a preferences file", onOpenFile, tag = "empty-open-file")
                 }
             }
         } else {

@@ -124,12 +124,12 @@ fun TitleEditorScreen(
                             .border(1.dp, Amber.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 7.dp, vertical = 5.dp)
                     )
-                    GhostButton("Discard", onDiscard, modifier = Modifier.testTag("discard"))
+                    GhostButton("Discard", onDiscard, tag = "discard")
                 }
                 LegendButton(
                     text = if (state.saving) "Saving…" else "Save changes",
                     onClick = onSave,
-                    modifier = Modifier.testTag("save"),
+                    tag = "save",
                     enabled = !state.saving && !state.restoring && !state.connecting && state.dirty
                 )
             }

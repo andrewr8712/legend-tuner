@@ -2,6 +2,7 @@ package dev.legendtuner.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -58,6 +67,27 @@ import dev.legendtuner.app.ui.theme.Muted
 import dev.legendtuner.app.ui.theme.Surface
 import dev.legendtuner.app.ui.theme.SurfaceHigh
 import dev.legendtuner.app.ui.theme.SurfaceHighest
+
+/**
+ * Bottom clearance for the content of a scrollable column.
+ *
+ * At the maximum scroll offset the last row must sit a whole line above the
+ * viewport fold. With the old 26dp tail, font_scale 2.0 left the tail row of
+ * both the Setup column and the Access sheet body touching the fold, so its
+ * last glyph row was sheared (A11Y-FS-2). One `bodySmall` line-height at the
+ * current font scale is the floor: at 1.0 / 1.3 that is below 26dp, so the
+ * value is unchanged there and only grows on large text scales.
+ *
+ * Both containers are already inside `WindowInsets.safeDrawing`, so the fold
+ * itself is above the gesture bar — this is scroll-end clearance, not an inset.
+ */
+@Composable
+private fun scrollTailClearance(): Dp {
+    val line = with(LocalDensity.current) {
+        MaterialTheme.typography.bodySmall.lineHeight.toDp()
+    }
+    return maxOf(26.dp, line)
+}
 
 @Composable
 fun SetupScreen(
@@ -78,7 +108,12 @@ fun SetupScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = if (wide) 52.dp else 22.dp, vertical = 26.dp)
+            .padding(
+                start = if (wide) 52.dp else 22.dp,
+                top = 26.dp,
+                end = if (wide) 52.dp else 22.dp,
+                bottom = scrollTailClearance()
+            )
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -240,7 +275,7 @@ fun AccessSheet(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 22.dp)
-                        .padding(bottom = 26.dp)
+                        .padding(bottom = scrollTailClearance())
                 ) {
                     Spacer(Modifier.height(5.dp))
                     Text("Choose a route", style = MaterialTheme.typography.headlineLarge, color = Ink)
@@ -279,7 +314,7 @@ private fun RootCard(state: AppState, onConnect: () -> Unit) {
         status = if (state.rootDetected) "AVAILABLE" else "NOT DETECTED",
         statusLime = state.rootDetected,
         icon = "⌘",
-        onClick = onConnect,
+        activate = onConnect,
         enabled = state.rootDetected && !state.connecting
     )
 }
@@ -316,7 +351,7 @@ private fun ShizukuCard(
         status = status,
         statusLime = status == "READY",
         icon = "⌁",
-        onClick = onClick,
+        activate = onClick,
         enabled = !state.connecting
     )
 }
@@ -330,7 +365,7 @@ private fun ManualCard(onPick: () -> Unit) {
         status = "ALWAYS AVAILABLE",
         statusLime = false,
         icon = "▤",
-        onClick = onPick,
+        activate = onPick,
         enabled = true
     )
 }
@@ -350,7 +385,7 @@ private fun DirectCard(state: AppState, onConnect: () -> Unit) {
         status = if (state.directAvailable) "AVAILABLE" else if (legacy) "LEGACY" else "UNAVAILABLE",
         statusLime = state.directAvailable,
         icon = "↗",
-        onClick = onConnect,
+        activate = onConnect,
         enabled = available
     )
 }
@@ -363,14 +398,32 @@ private fun AccessCard(
     status: String,
     statusLime: Boolean,
     icon: String,
-    onClick: () -> Unit,
+    activate: () -> Unit,
     enabled: Boolean
 ) {
+    val shape = RoundedCornerShape(14.dp)
+    // One accessibility stop per card: the glyph, the two-digit ordinal, the
+    // sub-line and the chevron are decorative, so the whole card node is cleared
+    // and re-published as a single button carrying route name + status.
     Surface(
-        onClick = onClick,
-        enabled = enabled,
+        modifier = Modifier
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = activate)
+            .clearAndSetSemantics {
+                contentDescription = "$title, ${status.lowercase()}"
+                role = Role.Button
+                if (enabled) {
+                    // clearAndSetSemantics drops the clickable action, so re-publish it.
+                    onClick {
+                        activate()
+                        true
+                    }
+                } else {
+                    disabled()
+                }
+            },
         color = if (enabled) BgElevated else Surface,
-        shape = RoundedCornerShape(14.dp),
+        shape = shape,
         border = BorderStroke(1.dp, if (enabled) Line else LineSoft)
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {

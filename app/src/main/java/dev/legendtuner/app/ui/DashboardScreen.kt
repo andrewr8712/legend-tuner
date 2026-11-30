@@ -370,21 +370,33 @@ private fun DashboardActions(
     onRaw: () -> Unit,
     onOpenAccess: () -> Unit
 ) {
+    // The visible tile text, in the order it is read, so the spoken name and the
+    // painted copy cannot drift apart.
+    val settingsLine = "3 presets · ${SettingsCatalog.settings.size} settings"
     Surface(
         onClick = onEdit,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .buttonSemantics("Edit graphics, $settingsLine", onClick = onEdit),
         color = Lime,
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("→", fontSize = 23.sp, color = Color(0xFF11150B))
-                Text("01", style = MaterialTheme.typography.labelSmall, color = Color(0x6611150B))
+                // Step index as text on the lime fill: a .copy(alpha = 0.75f) of the
+                // on-lime ink resolves to #425018 over #D7FF3F, i.e. 7.63:1
+                // (WCAG 1.4.3 floor 4.5:1). 0x66 was 2.54:1.
+                Text(
+                    "01",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                )
             }
             Spacer(Modifier.height(8.dp))
             Text("Edit\ngraphics", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp), color = Color(0xFF11150B))
             Spacer(Modifier.height(6.dp))
-            Text("3 presets · ${SettingsCatalog.settings.size} settings", style = MaterialTheme.typography.labelMedium, color = Color(0xFF3A451C))
+            Text(settingsLine, style = MaterialTheme.typography.labelMedium, color = Color(0xFF3A451C))
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -443,7 +455,9 @@ fun ActionTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        // The tile's visible text is the title over a detail line; name the stop after
+        // both so TalkBack does not read a nameless container and then the two Texts.
+        modifier = modifier.buttonSemantics("$title, $subtitle", onClick = onClick),
         color = Surface,
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, Line)

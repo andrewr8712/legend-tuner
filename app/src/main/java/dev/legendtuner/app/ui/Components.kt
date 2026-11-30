@@ -46,10 +46,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -114,6 +117,48 @@ fun LegendBackground(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * One screen-reader stop for a clickable surface whose content is only text.
+ *
+ * M3 `Surface(onClick = …)` / `NavigationRailItem` publish a Button/Tab role but no
+ * `mergeDescendants`, so every child `Text` is exported as its own accessibility node:
+ * TalkBack reads a nameless clickable container and then the label a second time.
+ * `clearAndSetSemantics` folds the label into the clickable node and drops the children,
+ * which also drops the semantics the component set for itself — so the click action and
+ * the disabled state are republished here.
+ */
+fun Modifier.buttonSemantics(
+    label: String,
+    enabled: Boolean = true,
+    tag: String? = null,
+    onClick: () -> Unit
+): Modifier = clearAndSetSemantics {
+    text = AnnotatedString(label)
+    role = Role.Button
+    if (!enabled) disabled()
+    // A Modifier.testTag() on the caller's chain is dropped from the exported node when
+    // the same node clears semantics (measured: onNodeWithTag finds nothing), so tests
+    // that drive these buttons hand the tag in explicitly and it is set here.
+    if (tag != null) this[SemanticsProperties.TestTag] = tag
+    onClick { onClick(); true }
+}
+
+/**
+ * Destination variant of [buttonSemantics]: a navigation destination has to announce that
+ * it is the current one. `Role.Tab` is the role that the platform maps `selected` onto
+ * (`isSelected`); a Button role would drop it.
+ */
+fun Modifier.destinationSemantics(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+): Modifier = clearAndSetSemantics {
+    text = AnnotatedString(label)
+    role = Role.Tab
+    this.selected = selected
+    onClick { onClick(); true }
+}
+
 @Composable
 fun NavRail(
     selected: AppDestination,
@@ -149,9 +194,13 @@ fun NavRail(
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable(onClick = onMonogramClick)
-                        .semantics {
+                        // The monogram glyph itself is not a name: clear the child Text
+                        // out of the accessibility tree so this is one "Choose another
+                        // game, button" stop rather than a container plus a letter.
+                        .clearAndSetSemantics {
                             contentDescription = "Choose another game"
                             role = Role.Button
+                            onClick { onMonogramClick(); true }
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -170,6 +219,10 @@ fun NavRail(
                 NavigationRailItem(
                     selected = active,
                     onClick = { onSelect(destination) },
+                    // One stop named after the visible label, plus "selected" on the
+                    // current destination. Without this the item exports a nameless
+                    // clickable node and the label as a second stop.
+                    modifier = Modifier.destinationSemantics(label, active) { onSelect(destination) },
                     icon = {
                         // The item label carries the name for accessibility.
                         Icon(destination.icon, contentDescription = null, modifier = Modifier.size(24.dp))
@@ -257,6 +310,9 @@ fun CompactNav(
             NavigationBarItem(
                 selected = destination == selected,
                 onClick = { onSelect(destination) },
+                modifier = Modifier.destinationSemantics(label, destination == selected) {
+                    onSelect(destination)
+                },
                 icon = {
                     Icon(destination.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 },
@@ -327,6 +383,7 @@ fun PageHeader(
             }
             Surface(
                 onClick = onSettings,
+                modifier = Modifier.buttonSemantics("Access", onClick = onSettings),
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -415,12 +472,13 @@ fun LegendButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    tag: String? = null
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.buttonSemantics(text, enabled, tag, onClick),
         color = if (enabled) Lime else MaterialTheme.colorScheme.surfaceContainerHighest,
         shape = MaterialTheme.shapes.small
     ) {
@@ -445,12 +503,13 @@ fun GhostButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    tag: String? = null
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier,
+        modifier = modifier.buttonSemantics(text, enabled, tag, onClick),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.small,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
