@@ -46,6 +46,8 @@ ACTIVITY = f"{PACKAGE}/dev.legendtuner.app.MainActivity"
 DEFAULT_APK = ROOT / "app/build/outputs/apk/debug/app-debug.apk"
 FIXTURE = ROOT / "testdata/tomb-raider-preferences-sample.xml"
 BOUNDS = re.compile(r"^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$")
+sys.path.insert(0, str(ROOT / "scripts"))
+import device_lease  # noqa: E402  (one lease implementation, shared with dump_ui.py)
 # The pushed name is fixed here: the handover path and the picker selector must agree,
 # and a rename in one place silently becomes "the picker never listed the fixture".
 REMOTE_FIXTURE = "verify-ui-fixture.xml"
@@ -151,25 +153,17 @@ def audit(nodes: list[dict], size: tuple[int, int], scale: str, shots: dict) -> 
 
 
 def device_lock(serial: str, timeout: float = 90.0):
-    """Serialise whole runs per device with the same lock file the adb skill uses.
+    """Serialise whole runs per device, on `device_lease`'s one lock file.
 
-    Parallel workers and this gate share one phone/emulator; without the lock one
-    agent's tap can land between another's dump and the coordinates read from it.
-    The path matches dump_ui.py (/tmp/hermes-adb-<serial>.lock) so both tools queue
-    on the same lock rather than one each.
+    This used to build `/tmp/hermes-adb-<raw serial>.lock` here while dump_ui.py used
+    the serial sanitised to `[A-Za-z0-9]` - different files, both tools believing they
+    held the device. The path now comes from device_lease, so the gate, the adb skill's
+    dump_ui.py and `device_lease.py adb` all queue against the same lock.
     """
-    path = f"/tmp/hermes-adb-{serial}.lock"
-    fh = open(path, "w")
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return fh
-        except BlockingIOError:
-            if time.monotonic() >= deadline:
-                fh.close()
-                raise GateError(f"{serial} stayed locked for {timeout:.0f}s by another agent")
-            time.sleep(0.5)
+    try:
+        return device_lease.acquire(serial, timeout)
+    except device_lease.LeaseError as e:
+        raise GateError(str(e)) from e
 
 
 def install(serial: str, apk: Path, replace: bool) -> None:
@@ -179,21 +173,10 @@ def install(serial: str, apk: Path, replace: bool) -> None:
     an existing install: adb reports INSTALL_FAILED_UPDATE_INCOMPATIBLE. Wiping the
     package also wipes its app-private backups, so this is opt-in.
     """
-    r = subprocess.run(["adb", "-s", serial, "install", "-r", str(apk)],
-                       capture_output=True, text=True)
-    if r.returncode == 0:
-        return
-    if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in (r.stdout + r.stderr):
-        if not replace:
-            raise GateError(
-                "the device already has this package installed with a different signing key "
-                "(INSTALL_FAILED_UPDATE_INCOMPATIBLE). Re-run with --replace to uninstall it "
-                "first, which also deletes app-private backups on that device."
-            )
-        adb(serial, "uninstall", PACKAGE, check=False)
-        adb(serial, "install", str(apk))
-        return
-    raise GateError(f"adb install failed: {(r.stdout + r.stderr).strip()}")
+    try:
+        device_lease.install(serial, apk, replace, PACKAGE)
+    except device_lease.LeaseError as e:
+        raise GateError(str(e)) from e
 
 
 def build(timeout: int = 900) -> None:
