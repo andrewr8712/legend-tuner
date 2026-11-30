@@ -27,3 +27,8 @@ __pycache__/
 .idea/
 *.iml
 .scratch/
+
+# Local verification checkout: parallel agent worktrees and the build flock.
+# Neither is source; committing them would put whole trees in the history.
+.worktrees/
+.build.lock
