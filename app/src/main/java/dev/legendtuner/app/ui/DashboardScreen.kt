@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -399,9 +401,23 @@ private fun DashboardActions(
             Text(settingsLine, style = MaterialTheme.typography.labelMedium, color = Color(0xFF3A451C))
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.weight(1f), onBackups)
-        ActionTile("Raw XML", "Advanced editing", LegendIcons.Code, Modifier.weight(1f), onRaw)
+    // The tile pair needs a width floor: at font_scale 2.0 a half-width tile is
+    // narrower than "Backups" plus its icon and the label breaks mid-word. Stacking
+    // the pair keeps every action name and count on one line at 1.3 and 2.0 without
+    // shrinking the type, which is what A11Y-FS-4 asks for.
+    BoxWithConstraints {
+        val stacked = maxWidth < 420.dp || LocalDensity.current.fontScale >= 1.7f
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.fillMaxWidth(), onBackups)
+                ActionTile("Raw XML", "Advanced editing", LegendIcons.Code, Modifier.fillMaxWidth(), onRaw)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.weight(1f), onBackups)
+                ActionTile("Raw XML", "Advanced editing", LegendIcons.Code, Modifier.weight(1f), onRaw)
+            }
+        }
     }
     Panel(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -440,12 +442,28 @@ fun GenericDashboardScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (catalog != null) {
-                        ActionTile("Edit settings", "${catalog.controls.size} controls", LegendIcons.Tune, Modifier.weight(1f), onEdit)
+                // Three tiles in one row is fine at normal text, but at font_scale 2.0
+                // the row is narrower than "Backups"/"snapshots" and both break
+                // mid-word. Stack them instead of shrinking the type (A11Y-FS-4).
+                BoxWithConstraints {
+                    val stacked = maxWidth < 520.dp || LocalDensity.current.fontScale >= 1.7f
+                    if (stacked) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (catalog != null) {
+                                ActionTile("Edit settings", "${catalog.controls.size} controls", LegendIcons.Tune, Modifier.fillMaxWidth(), onEdit)
+                            }
+                            ActionTile("Raw XML", "$values values", LegendIcons.Code, Modifier.fillMaxWidth(), onRaw)
+                            ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.fillMaxWidth(), onBackups)
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (catalog != null) {
+                                ActionTile("Edit settings", "${catalog.controls.size} controls", LegendIcons.Tune, Modifier.weight(1f), onEdit)
+                            }
+                            ActionTile("Raw XML", "$values values", LegendIcons.Code, Modifier.weight(1f), onRaw)
+                            ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.weight(1f), onBackups)
+                        }
                     }
-                    ActionTile("Raw XML", "$values values", LegendIcons.Code, Modifier.weight(1f), onRaw)
-                    ActionTile("Backups", "${state.backups.size} snapshots", LegendIcons.Backups, Modifier.weight(1f), onBackups)
                 }
             }
             Column(Modifier.weight(0.75f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
