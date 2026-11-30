@@ -71,6 +71,7 @@ import dev.legendtuner.app.data.SettingType
 import dev.legendtuner.app.ui.theme.Amber
 import dev.legendtuner.app.ui.theme.Bg
 import dev.legendtuner.app.ui.theme.Dim
+import dev.legendtuner.app.ui.theme.DimOff
 import dev.legendtuner.app.ui.theme.Ink
 import dev.legendtuner.app.ui.theme.Lime
 import dev.legendtuner.app.ui.theme.Line
@@ -491,7 +492,7 @@ fun LegendButton(
             Text(
                 text,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) Color(0xFF11150B) else Dim
+                color = if (enabled) Color(0xFF11150B) else DimOff
             )
         }
     }
@@ -519,8 +520,8 @@ fun GhostButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (icon != null) Icon(icon, null, tint = if (enabled) Muted else Dim, modifier = Modifier.size(14.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium, color = if (enabled) Muted else Dim)
+            if (icon != null) Icon(icon, null, tint = if (enabled) Muted else DimOff, modifier = Modifier.size(14.dp))
+            Text(text, style = MaterialTheme.typography.labelMedium, color = if (enabled) Muted else DimOff)
         }
     }
 }

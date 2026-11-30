@@ -161,6 +161,45 @@ class SchemeTest {
         )
     }
 
+    /**
+     * WCAG 2.2 SC 1.4.3 (contrast, minimum): [Dim] carries active small information —
+     * footer helpers, stored-key lines, group counts, "Not stored in this file" — so it
+     * is normal text and needs 4.5:1 on every tier it can sit on. It shipped at #5E675D,
+     * which measured 3.13:1 on surface and 3.40:1 on background at 11-13sp.
+     *
+     * Disabled labels are exempt and use [DimOff], which is deliberately still dark:
+     * sharing one tone between "quiet" and "off" is what hid the failure.
+     */
+    @Test
+    fun `quiet metadata tone clears the 4_5 to 1 text floor on every surface tier`() {
+        val tiers = listOf(
+            "background" to scheme.background,
+            "surface" to scheme.surface,
+            "surfaceContainerLow" to scheme.surfaceContainerLow,
+            "surfaceContainer" to scheme.surfaceContainer,
+            "surfaceContainerHigh" to scheme.surfaceContainerHigh,
+            "surfaceContainerHighest" to scheme.surfaceContainerHighest
+        )
+
+        tiers.forEach { (tierName, tier) ->
+            val ratio = contrast(Dim, tier)
+            assertTrue(
+                "Dim (${hex(Dim)}) on $tierName (${hex(tier)}) is %.2f:1, below the 4.5:1 text minimum"
+                    .format(ratio),
+                ratio >= 4.5f
+            )
+        }
+    }
+
+    /** [Dim] is the quiet *active* tone and must stay legible above the disabled tone. */
+    @Test
+    fun `dim is lighter than the disabled tone`() {
+        assertTrue(
+            "Dim (${hex(Dim)}) must be lighter than DimOff (${hex(DimOff)})",
+            Dim.luminance() > DimOff.luminance()
+        )
+    }
+
     @Test
     fun `shape scale exposes five roles in ascending corner order`() {
         val density = Density(1f)

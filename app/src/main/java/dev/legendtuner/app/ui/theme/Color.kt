@@ -27,7 +27,19 @@ val Line = Color(0xFF767E72)
 val LineSoft = Color(0xFF6E7568)
 val Ink = Color(0xFFF3F5EF)
 val Muted = Color(0xFF98A092)
-val Dim = Color(0xFF5E675D)
+/**
+ * Quiet but *active* information: footer helpers, stored-key lines, group counts,
+ * "Not stored in this file", breadcrumbs. It was #5E675D, which measured 2.76:1
+ * on `surfaceContainerHighest` and 3.40:1 on `background` — active small text has
+ * to clear WCAG 2.2 SC 1.4.3's 4.5:1, so the tone is now the lightest value that
+ * still reads as secondary next to [Muted] (#828C80 clears 4.64:1 on the lightest
+ * tier, 5.72:1 on `background`). Asserted in SchemeTest.
+ *
+ * Disabled labels are a different job and are exempt under 1.4.3; they use
+ * [DimOff], so "quiet" and "off" no longer share one tone.
+ */
+val Dim = Color(0xFF828C80)
+val DimOff = Color(0xFF5E675D)
 val Lime = Color(0xFFD7FF3F)
 val LimeDim = Color(0xFFB9DD31)
 val LimeWash = Color(0x14D7FF3F)
