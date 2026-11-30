@@ -26,6 +26,25 @@ PACKAGE = "dev.legendtuner.app.debug"
 ACTIVITY = f"{PACKAGE}/dev.legendtuner.app.MainActivity"
 
 
+def label_matches(label: str, wanted: str, exact: bool) -> bool:
+    """Match the label the app *exports*, not the one on screen.
+
+    Compose merges a row's children into a single accessibility node, so the
+    visible title "Tomb Raider" and its status line export as
+    "Tomb Raider, not installed", and the Manual file route as
+    "Manual file, always available". Exact-matching the painted text stopped
+    finding those nodes the moment the accessibility work landed (f9ad5e0),
+    which silently broke this harness. Accept the merged form as the same label.
+    """
+    if not label:
+        return False
+    if not exact:
+        return wanted.lower() in label.lower()
+    if label == wanted:
+        return True
+    return label.startswith((wanted + ",", wanted + " ·"))
+
+
 class UiError(RuntimeError):
     pass
 
@@ -73,7 +92,7 @@ class Smoke:
     def find(self, text: str, *, x_min: int = 0, exact: bool = True) -> tuple[int, int, int, int] | None:
         for node in self.dump().iter("node"):
             label = (node.get("text") or node.get("content-desc") or "").strip()
-            if (label == text) if exact else (text.lower() in label.lower()):
+            if label_matches(label, text, exact):
                 match = BOUNDS.match(node.get("bounds", ""))
                 if not match:
                     continue
