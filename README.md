@@ -75,7 +75,9 @@ and can be opened from a file pulled from a backup or another device.
 
 ## Features
 
-- **Game picker on launch** — one active document at a time, with installed titles first.
+- **Game picker on launch** — one active document at a time, with installed titles first. Each
+  title carries an original stylised mark (a flag for GRID, a galleon for EMPIRE, a laurel wreath
+  for ROME), falling back to its monogram; no publisher artwork is bundled.
 - **Guided editors for all nineteen titles** — grouped cards, plain-language labels, a description for
   every control, option lists with the stored key shown for provenance.
 - **Preset variants as tabs** — per-preset blocks (Saints Row, Lara Croft), prefixed families
@@ -129,7 +131,9 @@ settings or root/Shizuku grants do not migrate.
 
 1. Launch Config Tuner. Installed Feral titles appear as cards.
 2. Pick a title. If Android blocks direct access, choose a route:
-   - **Root** — read/write through `su`; works on the TB520FU with KernelSU.
+   - **Root** — read/write through `su`. The TB520FU used for verification runs Magisk, where the
+     grant is per-UID and silent (no prompt): removing the app from the superuser allow list means
+     reinstalling it to get access back.
    - **Shizuku** — a shell-UID service for non-root devices; restart after reboot.
    - **Direct** — only usable on older/permissive Android versions.
    - **Manual file** — pick a copy with the system picker; saving writes back to that copy.
@@ -258,8 +262,12 @@ docs/CHANGELOG-1.2.0.md  previous release notes, verification and known gaps
 ## Compatibility
 
 - Designed for the Lenovo Yoga Tab Plus TB520FU (12.7″, 2944 × 1840).
-- Verified on Android 17 with KernelSU root; Shizuku and manual modes remain supported.
-- `minSdk 26` / `targetSdk 35`.
+- Verified on Android 17 with Magisk root; Shizuku and manual modes remain supported.
+- `minSdk 26` / `targetSdk 35`. The app is not distributed on Google Play (it needs root or
+  Shizuku for direct access), so Play's target-API deadline does not apply; raising it to 36 would
+  require AGP 8.10+ and is deferred until a store or AGP upgrade forces it.
+- Config files up to **10 MB** are read. Anything larger is refused with a size message instead of
+  being read into memory, which used to end in an out-of-memory kill.
 - Direct filesystem access is only usable on older or permissive Android versions.
 
 ## Disclaimer

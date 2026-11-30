@@ -263,8 +263,8 @@ name; nothing in All values pretends to be a friendly label.
 ## 11. Decisions resolved
 
 1. Display name: **Config Tuner**.
-2. Per-title accent tint: **none**. One lime accent; identity comes from the title's monogram and
-   name.
+2. Per-title accent tint: **none**. One lime accent; identity comes from the title's stylised
+   mark (monogram when a title has none) and name.
 3. Density: comfortable rows. A compact mode remains a possible future option.
 4. Picker behaviour: installed titles appear as cards; unreadable access is explained after opening,
    not inferred from a direct `canRead()` check that Android 11+ always denies.
