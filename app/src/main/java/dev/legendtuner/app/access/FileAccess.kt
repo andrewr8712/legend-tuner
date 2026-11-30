@@ -3,6 +3,7 @@ package dev.legendtuner.app.access
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import dev.legendtuner.app.data.readBounded
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,8 @@ class DirectFileAccess(
         )
     }
 
-    override suspend fun read(path: String): ByteArray = File(path).readBytes()
+    override suspend fun read(path: String): ByteArray =
+        File(path).inputStream().use { it.readBounded() }
 
     override suspend fun write(path: String, bytes: ByteArray) {
         FileOutputStream(path, false).use { it.write(bytes) }
@@ -89,7 +91,7 @@ class SafAccess(
     }
 
     override suspend fun read(path: String): ByteArray = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        context.contentResolver.openInputStream(uri)?.use { it.readBounded() }
             ?: error("Could not open the selected file")
     }
 

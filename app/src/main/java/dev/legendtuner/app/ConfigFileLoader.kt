@@ -2,6 +2,7 @@ package dev.legendtuner.app
 
 import dev.legendtuner.app.access.FileAccess
 import dev.legendtuner.app.data.ConfigDocument
+import dev.legendtuner.app.data.DocumentSize
 import dev.legendtuner.app.data.FeralTitle
 
 data class ConfigLoadFailure(
@@ -33,6 +34,18 @@ class ConfigFileLoader {
                 ConfigLoadFailure(
                     "The $label preferences file was not found. Launch the game once, or use manual mode.",
                     notFound = true
+                )
+            )
+        }
+
+        // Refuse on the size the filesystem reports, before allocating anything: the bounded
+        // read below is the memory guard, but it can only report how much it read before
+        // giving up ("10.1 MB") rather than the file's real size (TICKET-0019).
+        if (file.size > DocumentSize.MAX_BYTES) {
+            return ConfigLoadResult.Failure(
+                ConfigLoadFailure(
+                    "This file is ${DocumentSize.describe(file.size)}; Config Tuner opens config files up to " +
+                        "${DocumentSize.describe(DocumentSize.MAX_BYTES)}."
                 )
             )
         }

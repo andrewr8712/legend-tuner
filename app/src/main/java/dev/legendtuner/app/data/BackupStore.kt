@@ -69,7 +69,9 @@ class BackupStore(private val rootDir: File) {
         val safe = File(name).name
         val file = File(dir, safe)
         require(file.parentFile == dir && file.exists()) { "Backup not found for this title" }
-        return file.readBytes()
+        // A backup is app-written and small, but a corrupted or swapped file gets the same
+        // ceiling as an imported config rather than an OutOfMemoryError (TICKET-0019).
+        return file.inputStream().use { it.readBounded() }
     }
 
     fun delete(titleId: String, name: String) {

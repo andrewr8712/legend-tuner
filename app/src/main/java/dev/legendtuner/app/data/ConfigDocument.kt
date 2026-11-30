@@ -224,7 +224,11 @@ class ConfigDocument private constructor(val document: Document) {
 
         fun presetPath(preset: Preset): List<String> = GRAPHICS_SETTINGS_PATH + preset.keyName
 
-        fun parse(bytes: ByteArray): ConfigDocument {
+        fun parse(bytes: ByteArray, maxBytes: Long = DocumentSize.MAX_BYTES): ConfigDocument {
+            // Last-line guard for callers that hand over a byte array directly (a backup, the
+            // raw-XML buffer). The read path refuses earlier, but this is where the heap is
+            // actually spent, so the check belongs here too (TICKET-0019).
+            if (bytes.size > maxBytes) throw DocumentTooLargeException(bytes.size.toLong(), maxBytes)
             try {
                 val factory = DocumentBuilderFactory.newInstance().apply {
                     isNamespaceAware = false

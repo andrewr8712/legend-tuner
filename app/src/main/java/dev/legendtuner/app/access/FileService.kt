@@ -1,5 +1,6 @@
 package dev.legendtuner.app.access
 
+import dev.legendtuner.app.data.readBounded
 import java.io.File
 import java.io.FileOutputStream
 
@@ -10,7 +11,7 @@ import java.io.FileOutputStream
 class FileService : IFileService.Stub() {
     override fun exists(path: String): Boolean = runCatching { File(path).exists() }.getOrDefault(false)
 
-    override fun read(path: String): ByteArray = File(path).readBytes()
+    override fun read(path: String): ByteArray = File(path).inputStream().use { it.readBounded() }
 
     override fun write(path: String, data: ByteArray) {
         val file = File(path)
