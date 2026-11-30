@@ -20,6 +20,9 @@ Usage:
     python3 scripts/verify_ui.py --serial 192.168.240.112:5555
     python3 scripts/verify_ui.py --serial 10.0.0.224:5555 --screen editor \
         --scales 1.0,1.3,2.0 --out /tmp/gate
+
+Screens: `picker`, `setup`, `dashboard` (the fixture imported, before the editor opens),
+`editor`.
     python3 scripts/verify_ui.py --build            # assembleDebug first
     python3 scripts/verify_ui.py --json             # machine-readable result
 
@@ -328,6 +331,12 @@ def navigate(serial: str, screen: str) -> None:
     # opens the roots drawer once and falls back to the search box.
     select_in_picker(serial, REMOTE_FIXTURE)
     time.sleep(3)
+    if screen == "dashboard":
+        # The dashboard is the state the fixture lands on, one tap before the editor.
+        # It is the screen most layout work touches, so it belongs in the matrix.
+        if not s.find("Edit settings", exact=False):
+            raise GateError("imported the fixture but the dashboard never appeared")
+        return
     if screen == "editor":
         if not s.find("Edit settings", exact=False):
             raise GateError("imported the fixture but the dashboard never offered 'Edit settings'")
@@ -391,7 +400,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--serial", default="")
     ap.add_argument("--apk", default=str(DEFAULT_APK))
-    ap.add_argument("--screen", choices=["picker", "setup", "editor"], default="editor")
+    ap.add_argument("--screen", choices=["picker", "setup", "dashboard", "editor"], default="editor")
     ap.add_argument("--scales", default="1.0,1.3,2.0")
     ap.add_argument("--out", default="/tmp/verify_ui")
     ap.add_argument("--build", action="store_true")
