@@ -46,6 +46,9 @@ ACTIVITY = f"{PACKAGE}/dev.legendtuner.app.MainActivity"
 DEFAULT_APK = ROOT / "app/build/outputs/apk/debug/app-debug.apk"
 FIXTURE = ROOT / "testdata/tomb-raider-preferences-sample.xml"
 BOUNDS = re.compile(r"^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$")
+# The pushed name is fixed here: the handover path and the picker selector must agree,
+# and a rename in one place silently becomes "the picker never listed the fixture".
+REMOTE_FIXTURE = "verify-ui-fixture.xml"
 
 
 class GateError(RuntimeError):
@@ -206,6 +209,73 @@ def build(timeout: int = 900) -> None:
         raise GateError("build failed:\n" + "\n".join(tail))
 
 
+def _labelled(nodes: list[dict], fragment: str) -> list[dict]:
+    return [n for n in nodes if fragment.lower() in n["text"].lower()]
+
+
+def _lowest(hits: list[dict]) -> dict:
+    """The candidate furthest down the screen.
+
+    DocumentsUI paints "Downloads" twice at once: as the app-bar breadcrumb and as
+    the row inside the roots drawer. The drawer row is always the lower of the two,
+    so taking the lowest match taps the row instead of the breadcrumb - which is
+    what a plain label match did, leaving the drawer open and the fixture unlisted.
+    """
+    return max(hits, key=lambda n: (n["bounds"][1] + n["bounds"][3]) // 2)
+
+
+def _tap_node(serial: str, node: dict) -> None:
+    x1, y1, x2, y2 = node["bounds"]
+    adb(serial, "shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+
+def select_in_picker(serial: str, name: str, timeout: float = 25.0) -> None:
+    """Pick `name` in DocumentsUI without fighting its drawer.
+
+    The roots drawer is a *toggle*, so the old polling loop - which tapped "Show
+    roots" on every 0.7 s tick - closed the drawer it had just opened. On the
+    tablet in landscape that left the drawer shut for the whole run and the
+    fixture (below the fold in a crowded Downloads) was never listed, which is
+    why `--screen editor` failed there and passed on Waydroid. Each step below
+    happens once, then the screen is re-read; the picker's search box is the
+    escalation, because it lists the file directly wherever it sits.
+    """
+    deadline = time.monotonic() + timeout
+    roots_tapped = downloads_tapped = searched = False
+    while time.monotonic() < deadline:
+        nodes, _ = dump(serial)
+        hit = _labelled(nodes, name)
+        if hit:
+            _tap_node(serial, hit[0])
+            return
+        if not roots_tapped:
+            roots = _labelled(nodes, "Show roots")
+            if roots:
+                _tap_node(serial, roots[0])
+                roots_tapped = True
+                time.sleep(1.2)  # a dump taken mid-slide sees an empty drawer
+                continue
+        elif not downloads_tapped:
+            rows = _labelled(nodes, "Downloads")
+            if rows:
+                _tap_node(serial, _lowest(rows))
+                downloads_tapped = True
+                time.sleep(1.5)
+                continue
+        elif not searched:
+            search = _labelled(nodes, "Search")
+            if search:
+                _tap_node(serial, search[0])
+                time.sleep(0.8)
+                adb(serial, "shell", "input", "text", Path(name).stem)
+                searched = True
+                time.sleep(2.0)
+                continue
+        time.sleep(0.7)
+    raise GateError(f"the document picker never listed {name} "
+                    "(no drawer row and no search result on either device)")
+
+
 def navigate(serial: str, screen: str) -> None:
     """Drive to the requested screen through the titled manual-file route."""
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -214,7 +284,7 @@ def navigate(serial: str, screen: str) -> None:
     s = Smoke(serial, 20.0)
     # Push the fixture before launch: DocumentsUI only shows a pushed file once
     # MediaProvider has scanned it, and the picker can open before that completes.
-    remote = "/sdcard/Download/verify-ui-fixture.xml"
+    remote = f"/sdcard/Download/{REMOTE_FIXTURE}"
     adb(serial, "push", str(FIXTURE), remote)
     adb(serial, "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
         "-d", f"file://{remote}", check=False)
@@ -259,7 +329,7 @@ def navigate(serial: str, screen: str) -> None:
         # The route cards ("Root", "Shizuku", "Manual file") are the setup screen.
         # Importing a file would leave it for the dashboard, so stop here.
         return
-    remote = "/sdcard/Download/verify-ui-fixture.xml"
+    remote = f"/sdcard/Download/{REMOTE_FIXTURE}"
     adb(serial, "push", str(FIXTURE), remote)
     adb(serial, "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
         "-d", f"file://{remote}", check=False)
@@ -271,19 +341,9 @@ def navigate(serial: str, screen: str) -> None:
     adb(serial, "shell", "input", "tap",
         str(x1 + (x2 - x1) // 4), str((y1 + y2) // 2))
     time.sleep(2)
-    # The picker may restore Recent or Downloads from a previous run.
-    deadline = time.monotonic() + 20
-    while time.monotonic() < deadline:
-        if s.find("verify-ui-fixture.xml", exact=False):
-            s.tap("verify-ui-fixture.xml", exact=False)
-            break
-        if s.find("Show roots", exact=False):
-            s.tap("Show roots", exact=False)
-            if s.find("Downloads", exact=False):
-                s.tap("Downloads", exact=False)
-        time.sleep(0.7)
-    else:
-        raise GateError("the document picker never listed the fixture")
+    # The picker may restore Recent or Downloads from a previous run; select_in_picker
+    # opens the roots drawer once and falls back to the search box.
+    select_in_picker(serial, REMOTE_FIXTURE)
     time.sleep(3)
     if screen == "editor":
         if not s.find("Edit settings", exact=False):
@@ -326,11 +386,21 @@ def self_test() -> int:
     if stray:
         failures.append(f"clean screen produced false positives: {[f['kind'] for f in stray]}")
 
+    # The picker's drawer row and the app-bar breadcrumb share the label "Downloads";
+    # the selector must take the row, or the run taps the toolbar and never opens the
+    # drawer. Bounds are the ones measured on the TB520FU (2026-12-01).
+    breadcrumb = node("Downloads", [0, 196, 240, 298])
+    drawer_row = node("Downloads", [136, 434, 659, 479])
+    picked = _lowest(_labelled([breadcrumb, drawer_row], "Downloads"))
+    if picked["bounds"] != drawer_row["bounds"]:
+        failures.append(f"picker selector chose {picked['bounds']}, not the drawer row")
+
     if failures:
         for f in failures:
             print(f"SELF-TEST FAIL: {f}")
         return 1
-    print("SELF-TEST PASS: OVERLAP, CLIPPED, SHEARED and ELLIPSIS each detected; clean screen is quiet")
+    print("SELF-TEST PASS: OVERLAP, CLIPPED, SHEARED and ELLIPSIS each detected; "
+          "clean screen is quiet; picker takes the drawer row, not the breadcrumb")
     return 0
 
 
