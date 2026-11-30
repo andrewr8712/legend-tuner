@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -44,6 +46,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.legendtuner.app.AppState
@@ -192,19 +196,15 @@ fun PickerScreen(
                                     .fillMaxWidth()
                                     .clickable { onOpenMissing(status.title) },
                                 leadingContent = {
-                                    Box(
-                                        Modifier
-                                            .size(26.dp)
-                                            .clip(MaterialTheme.shapes.extraSmall)
-                                            .border(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant,
-                                                MaterialTheme.shapes.extraSmall
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(status.title.monogram, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                    TitleBadge(
+                                        title = status.title,
+                                        size = 26.dp,
+                                        glyphSize = 16.dp,
+                                        fontSize = 10.sp,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                        shape = MaterialTheme.shapes.extraSmall
+                                    )
                                 },
                                 headlineContent = {
                                     Text(
@@ -337,23 +337,15 @@ private fun TitleCard(status: TitleStatus, modifier: Modifier, onClick: () -> Un
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .border(
-                        1.dp,
-                        if (ready) scheme.primary else scheme.outlineVariant,
-                        MaterialTheme.shapes.small
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    title.monogram,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 15.sp),
-                    color = if (ready) scheme.primary else scheme.onSurfaceVariant
-                )
-            }
+            TitleBadge(
+                title = title,
+                size = 38.dp,
+                glyphSize = 24.dp,
+                fontSize = 15.sp,
+                tint = if (ready) scheme.primary else scheme.onSurfaceVariant,
+                borderColor = if (ready) scheme.primary else scheme.outlineVariant,
+                shape = MaterialTheme.shapes.small
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -500,5 +492,42 @@ fun GenericDashboardScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+/**
+ * A title's mark: the stylised [TitleIcons] glyph when one exists, otherwise the monogram.
+ *
+ * The glyph is decorative — contentDescription is null on purpose, because the surrounding row
+ * already exports exactly one named stop (the a11y contract from 365394d). Adding a second
+ * label here would make TalkBack announce the badge separately from the row it belongs to.
+ */
+@Composable
+private fun TitleBadge(
+    title: FeralTitle,
+    size: Dp,
+    glyphSize: Dp,
+    fontSize: TextUnit,
+    tint: Color,
+    borderColor: Color,
+    shape: Shape
+) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(shape)
+            .border(1.dp, borderColor, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        val art = TitleIcons.forTitle(title.id)
+        if (art != null) {
+            Icon(art, contentDescription = null, tint = tint, modifier = Modifier.size(glyphSize))
+        } else {
+            Text(
+                title.monogram,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = fontSize),
+                color = tint
+            )
+        }
     }
 }
