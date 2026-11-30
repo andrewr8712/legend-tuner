@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -170,23 +171,34 @@ fun SetupScreen(
             )
         }
         Spacer(Modifier.height(20.dp))
-        if (wide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // At font_scale 2.0 the two-column lane leaves each route card ~430 dp against
+        // a doubled type ramp, which broke "Shizuku" inside the word (A11Y-FS-5). The
+        // grid stacks on large text or a narrow window the same way the dashboard
+        // tiles do (A11Y-FS-4); the type is never shrunk.
+        BoxWithConstraints {
+            val stacked = setupGridStacks(
+                wide = wide,
+                contentWidth = maxWidth,
+                fontScale = LocalDensity.current.fontScale
+            )
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RootCard(state, onConnectRoot)
                     ShizukuCard(state, onConnectShizuku, onRequestShizuku, onOpenShizuku)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ManualCard(onPickManual)
                     DirectCard(state, onConnectDirect)
                 }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RootCard(state, onConnectRoot)
-                ShizukuCard(state, onConnectShizuku, onRequestShizuku, onOpenShizuku)
-                ManualCard(onPickManual)
-                DirectCard(state, onConnectDirect)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        RootCard(state, onConnectRoot)
+                        ShizukuCard(state, onConnectShizuku, onRequestShizuku, onOpenShizuku)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ManualCard(onPickManual)
+                        DirectCard(state, onConnectDirect)
+                    }
+                }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -426,42 +438,66 @@ private fun AccessCard(
         shape = shape,
         border = BorderStroke(1.dp, if (enabled) Line else LineSoft)
     ) {
-        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (enabled) SurfaceHighest else SurfaceHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(icon, color = if (enabled) Lime else Dim, fontSize = 18.sp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(index, style = MaterialTheme.typography.labelSmall, color = Dim)
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) Ink else Muted)
+        BoxWithConstraints {
+            // At font_scale 2.0 a card that keeps the status line beside the label
+            // leaves the label column too narrow and breaks route names inside the
+            // word (A11Y-FS-5). Under these widths the status moves below the label;
+            // the card is unchanged at 1.0 / 1.3 or on a wide column.
+            val stacked = accessCardStacks(
+                cardWidth = maxWidth,
+                fontScale = LocalDensity.current.fontScale
+            )
+            Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (enabled) SurfaceHighest else SurfaceHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(icon, color = if (enabled) Lime else Dim, fontSize = 18.sp)
                 }
-                Spacer(Modifier.height(3.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Dim)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Box(
-                        Modifier
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (statusLime) Lime else Dim)
-                    )
-                    Text(
-                        status,
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
-                        color = if (statusLime) Lime else Dim
-                    )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(index, style = MaterialTheme.typography.labelSmall, color = Dim)
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) Ink else Muted)
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Dim)
+                    if (stacked) {
+                        Spacer(Modifier.height(6.dp))
+                        StatusLine(status, statusLime)
+                    }
                 }
-                Spacer(Modifier.height(7.dp))
-                Text("›", color = if (enabled) Lime else Dim, fontSize = 19.sp)
+                if (stacked) {
+                    Text("›", color = if (enabled) Lime else Dim, fontSize = 19.sp)
+                } else {
+                    Column(horizontalAlignment = Alignment.End) {
+                        StatusLine(status, statusLime)
+                        Spacer(Modifier.height(7.dp))
+                        Text("›", color = if (enabled) Lime else Dim, fontSize = 19.sp)
+                    }
+                }
             }
         }
+    }
+}
+
+/** The dot + uppercase state word shown on every route card. */
+@Composable
+private fun StatusLine(status: String, statusLime: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(
+            Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(if (statusLime) Lime else Dim)
+        )
+        Text(
+            status,
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.7.sp),
+            color = if (statusLime) Lime else Dim
+        )
     }
 }
