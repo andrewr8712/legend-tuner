@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -160,6 +163,7 @@ fun DashboardScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroPanel(
     state: AppState,
@@ -176,23 +180,30 @@ private fun HeroPanel(
     onQuickTune: (SettingGroup) -> Unit
 ) {
     val file = state.config?.file
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(24.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Text(
-                    "UNOFFICIAL CONFIG EDITOR",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
-                    color = Lime
-                )
-                Text(
-                    "FAN MADE · NO TELEMETRY",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                    color = Dim,
-                    modifier = Modifier
-                        .border(1.dp, Line, RoundedCornerShape(5.dp))
-                        .padding(horizontal = 7.dp, vertical = 4.dp)
-                )
-            }
+            TwoUp(
+                start = {
+                    Text(
+                        "UNOFFICIAL CONFIG EDITOR",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
+                        color = Lime
+                    )
+                },
+                end = {
+                    Text(
+                        "FAN MADE · NO TELEMETRY",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                        color = Dim,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .border(1.dp, Line, RoundedCornerShape(5.dp))
+                            .padding(horizontal = 7.dp, vertical = 4.dp)
+                    )
+                }
+            )
             Spacer(Modifier.height(16.dp))
             Text("YOUR GRID.", style = MaterialTheme.typography.displayMedium, color = Ink, maxLines = 1)
             Text("YOUR FRAME.", style = MaterialTheme.typography.displayMedium, color = Muted, maxLines = 1)
@@ -233,6 +244,8 @@ private fun HeroPanel(
                             state.accessMode?.label?.uppercase() ?: "",
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                             color = Lime,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier
                                 .border(1.dp, Lime.copy(alpha = 0.25f), RoundedCornerShape(4.dp))
                                 .padding(horizontal = 6.dp, vertical = 3.dp)
@@ -250,19 +263,42 @@ private fun HeroPanel(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(7.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text(version, style = MaterialTheme.typography.labelSmall, color = Dim)
+                    // "Internal storage" was breaking per character ("Int er nal sto rag e") once
+                    // the row ran out of width. A wrapping layout moves whole items to the next
+                    // line instead of splitting a word.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(version, style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
                         Dot()
-                        Text(formatSize(file?.size ?: 0L), style = MaterialTheme.typography.labelSmall, color = Dim)
+                        Text(formatSize(file?.size ?: 0L), style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
                         Dot()
-                        Text(file?.volumeLabel ?: "—", style = MaterialTheme.typography.labelSmall, color = Dim)
+                        Text(file?.volumeLabel ?: "—", style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
                     }
                     DividerLine(Modifier.padding(top = 10.dp))
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                        Stat("${fps ?: "—"}", "FPS CAP", Modifier.weight(1f), first = true)
-                        Stat(textureLabel.uppercase(), "TEXTURES", Modifier.weight(1f))
-                        Stat(dynamicLabel.uppercase(), "DYN. RES", Modifier.weight(1f))
-                        Stat("${height ?: "—"}", "RENDER HEIGHT", Modifier.weight(1f))
+                    // Four labels across one row leave each ~120 dp at font_scale 2.0, which
+                    // ellipsised "TEXTURES" and "RENDER HEIGHT" into "TEXTU…" / "RENDE…". Two rows
+                    // of two keeps every key readable instead of truncating it.
+                    if (largeText) {
+                        Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Row(Modifier.fillMaxWidth()) {
+                                Stat("${fps ?: "—"}", "FPS CAP", Modifier.weight(1f), first = true)
+                                Stat(textureLabel.uppercase(), "TEXTURES", Modifier.weight(1f))
+                            }
+                            Spacer(Modifier.height(9.dp))
+                            Row(Modifier.fillMaxWidth()) {
+                                Stat(dynamicLabel.uppercase(), "DYN. RES", Modifier.weight(1f), first = true)
+                                Stat("${height ?: "—"}", "RENDER HEIGHT", Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Stat("${fps ?: "—"}", "FPS CAP", Modifier.weight(1f), first = true)
+                            Stat(textureLabel.uppercase(), "TEXTURES", Modifier.weight(1f))
+                            Stat(dynamicLabel.uppercase(), "DYN. RES", Modifier.weight(1f))
+                            Stat("${height ?: "—"}", "RENDER HEIGHT", Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -288,6 +324,34 @@ private fun QuickTune(label: String, sub: String, modifier: Modifier, onClick: (
     }
 }
 
+/**
+ * Two labels at opposite ends of one line - until the font scale makes that impossible.
+ *
+ * At font_scale 2.0 "CURRENT PRESET SNAPSHOT" and "BATTERY SAVER · ACTIVE" each need more than
+ * half the row, and a SpaceBetween Row resolves that by breaking inside a word ("BATTE RY SAVE R
+ * · ACTIV E"). Stacking keeps both strings whole. The threshold is [LARGE_TEXT_FONT_SCALE], the
+ * same one the access and setup screens use (A11Y-FS-5), so every screen changes over at the same
+ * point; below it the layout is the old Row and nothing moves.
+ */
+@Composable
+private fun TwoUp(start: @Composable () -> Unit, end: @Composable () -> Unit) {
+    if (LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            start()
+            end()
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            start()
+            end()
+        }
+    }
+}
+
 @Composable
 private fun Snapshot(
     preset: Preset,
@@ -303,18 +367,22 @@ private fun Snapshot(
         border = BorderStroke(1.dp, LineSoft)
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    "CURRENT PRESET SNAPSHOT",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = Dim
-                )
-                Text(
-                    "${preset.label.uppercase()} · ACTIVE",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                    color = Lime
-                )
-            }
+            TwoUp(
+                start = {
+                    Text(
+                        "CURRENT PRESET SNAPSHOT",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = Dim
+                    )
+                },
+                end = {
+                    Text(
+                        "${preset.label.uppercase()} · ACTIVE",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                        color = Lime
+                    )
+                }
+            )
             Spacer(Modifier.height(7.dp))
             SnapshotRow("Shadows", ((shadowRaw ?: 0) / 3f).coerceIn(0f, 1f), shadowLabel)
             SnapshotRow("Textures", ((textureRaw ?: 0) / 3f).coerceIn(0f, 1f), textureLabel)
@@ -326,7 +394,16 @@ private fun Snapshot(
 @Composable
 private fun SnapshotRow(name: String, fraction: Float, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.width(76.dp))
+        // A hard `width(76.dp)` forced "Resolution" to break into "Resolu/tion" at font_scale 2.0,
+        // because 76 dp cannot hold it. A floor lets the label take what it needs; the bar yields.
+        Text(
+            name,
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 76.dp)
+        )
         Box(
             Modifier
                 .weight(1f)
@@ -343,7 +420,14 @@ private fun SnapshotRow(name: String, fraction: Float, value: String) {
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(value, style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.width(32.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.labelSmall,
+            color = Muted,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 32.dp)
+        )
     }
 }
 
@@ -354,12 +438,21 @@ private fun Stat(value: String, key: String, modifier: Modifier, first: Boolean 
             .padding(start = if (first) 0.dp else 12.dp)
             .then(if (first) Modifier else Modifier.border(0.dp, Color.Transparent))
     ) {
-        Text(value, style = MaterialTheme.typography.headlineMedium, color = Ink, maxLines = 1)
+        Text(
+            value,
+            style = MaterialTheme.typography.headlineMedium,
+            color = Ink,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(
             key,
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
             color = Dim,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
