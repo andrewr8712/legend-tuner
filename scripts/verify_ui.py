@@ -417,10 +417,16 @@ def main() -> int:
         if original.get("font_scale"):
             adb(serial, "shell", "settings", "put", "system", "font_scale",
                 original["font_scale"], check=False)
-        if original.get("size", "").startswith("Physical size"):
-            adb(serial, "shell", "wm", "size", "reset", check=False)
-        if original.get("density", "").startswith("Physical density"):
-            adb(serial, "shell", "wm", "density", "reset", check=False)
+        # `wm size` / `wm density` always print the physical line first, so a
+        # startswith("Physical …") test was true even when nothing had been
+        # overridden -- and the reset then wiped a real override (the tablet's
+        # 288 dpi one). Restore only what was actually overridden, by value.
+        override_size = re.search(r"Override size: (\d+x\d+)", original.get("size", ""))
+        if override_size:
+            adb(serial, "shell", "wm", "size", override_size.group(1), check=False)
+        override_density = re.search(r"Override density: (\d+)", original.get("density", ""))
+        if override_density:
+            adb(serial, "shell", "wm", "density", override_density.group(1), check=False)
         if lock is not None:
             fcntl.flock(lock, fcntl.LOCK_UN)
             lock.close()
