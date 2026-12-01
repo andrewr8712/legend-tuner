@@ -266,15 +266,21 @@ private fun HeroPanel(
                     // "Internal storage" was breaking per character ("Int er nal sto rag e") once
                     // the row ran out of width. A wrapping layout moves whole items to the next
                     // line instead of splitting a word.
+                    // Each separator is grouped with the field that follows it: a bare Dot() child
+                    // could otherwise end a line, or start the next one alone.
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(version, style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
-                        Dot()
-                        Text(formatSize(file?.size ?: 0L), style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
-                        Dot()
-                        Text(file?.volumeLabel ?: "—", style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Dot()
+                            Text(formatSize(file?.size ?: 0L), style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Dot()
+                            Text(file?.volumeLabel ?: "—", style = MaterialTheme.typography.labelSmall, color = Dim, maxLines = 1, softWrap = false)
+                        }
                     }
                     DividerLine(Modifier.padding(top = 10.dp))
                     // Four labels across one row leave each ~120 dp at font_scale 2.0, which
@@ -310,7 +316,10 @@ private fun HeroPanel(
 private fun QuickTune(label: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        // M3 Surface(onClick) does not merge descendants, so without this the tile exported a
+        // nameless clickable node and TalkBack read the two Text children afterwards
+        // (measured with uiautomator: clickable="true" with empty text and empty content-desc).
+        modifier = modifier.buttonSemantics("$label, $sub", onClick = onClick),
         color = BgElevated,
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, Line)
