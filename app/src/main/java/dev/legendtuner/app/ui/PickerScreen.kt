@@ -80,44 +80,66 @@ fun PickerScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = if (wide) 28.dp else 18.dp, vertical = 20.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "CONFIG TUNER",
-                    style = MaterialTheme.typography.displayMedium.copy(fontSize = 40.sp, letterSpacing = 0.5.sp),
-                    color = Ink
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Feral runtime settings · read, verify, write",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted
-                )
+        // At font_scale 2.0 on a phone the status and Access chips take their intrinsic width
+        // first and the weighted title column is left about one character, so "CONFIG TUNER"
+        // rendered as CO/NF/IG/TU/NE/R (TICKET-0023). Stacking above LARGE_TEXT_FONT_SCALE gives the
+        // title the full width and puts the chips underneath. Below that threshold the row is the
+        // original weighted layout, unchanged, so the tablet at 1.0/1.3 does not move - a shared
+        // two-up helper would have dropped the title's weight and shifted the right-aligned chips.
+        if (LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE) {
+            Column(Modifier.fillMaxWidth()) {
+                PickerHeaderTitle(Modifier)
+                Spacer(Modifier.height(10.dp))
+                PickerAccessActions(state, onOpenAccess)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusChip(
-                    state.accessMode?.label ?: "No access",
-                    lime = state.accessMode != null
-                )
-                GhostButton("Access", onOpenAccess)
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                PickerHeaderTitle(Modifier.weight(1f))
+                PickerAccessActions(state, onOpenAccess)
             }
         }
 
         Spacer(Modifier.height(26.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "DETECTED TITLES",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
-                color = Muted
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${installed.size} installed",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                color = Dim
-            )
-            Spacer(Modifier.width(10.dp))
-            GhostButton("Refresh", onRefresh)
+        // Same failure as the title above at 2.0: the label, the count and the Refresh button in
+        // one row rendered as "0" over "DETECTED TITLESinstalle / d". At large text the label takes
+        // its own line and the count keeps the row with the button.
+        val largeTextHeader = LocalDensity.current.fontScale >= LARGE_TEXT_FONT_SCALE
+        if (largeTextHeader) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    "DETECTED TITLES",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                    color = Muted
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${installed.size} installed",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                        color = Dim,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Spacer(Modifier.weight(1f))
+                    GhostButton("Refresh", onRefresh)
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "DETECTED TITLES",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                    color = Muted
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${installed.size} installed",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                    color = Dim
+                )
+                Spacer(Modifier.width(10.dp))
+                GhostButton("Refresh", onRefresh)
+            }
         }
         Spacer(Modifier.height(12.dp))
 
@@ -529,5 +551,35 @@ private fun TitleBadge(
                 color = tint
             )
         }
+    }
+}
+
+/** Title block of the picker header; the caller decides whether it takes a weighted share. */
+@Composable
+private fun PickerHeaderTitle(modifier: Modifier) {
+    Column(modifier) {
+        Text(
+            "CONFIG TUNER",
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 40.sp, letterSpacing = 0.5.sp),
+            color = Ink
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Feral runtime settings · read, verify, write",
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted
+        )
+    }
+}
+
+/** Access status chip and its button, kept as one unit so stacking cannot separate them. */
+@Composable
+private fun PickerAccessActions(state: AppState, onOpenAccess: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusChip(
+            state.accessMode?.label ?: "No access",
+            lime = state.accessMode != null
+        )
+        GhostButton("Access", onOpenAccess)
     }
 }
