@@ -121,7 +121,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 - Package: `dev.legendtuner.app` (debug builds install separately as `dev.legendtuner.app.debug`)
 - Minimum Android: 8.0 (API 26) · Target: Android 15 (API 35)
-- Version 1.4.0 (versionCode 17)
+- Version 1.4.1 (versionCode 18)
 - Signed release build (v2 + v3), not debuggable
 
 The signed release is a new package. It does not update an existing debug install, and app-private
@@ -242,7 +242,8 @@ scripts/            Waydroid UI smoke harness
 docs/screenshots/   real device captures used in this README
 prototype/          tablet design prototype and screenshots
 DESIGN.md           historical GRID Legends schema notes and design rationale
-docs/CHANGELOG-1.4.0.md  current release notes (signed public release)
+docs/CHANGELOG-1.4.1.md  current release notes (immediate settings edits)
+docs/CHANGELOG-1.4.0.md  previous release notes (signed public release)
 docs/CHANGELOG-1.3.3.md  previous release notes (UI smoke tests and read-failure coverage)
 docs/CHANGELOG-1.3.2.md  older release notes (semantics and empty state)
 docs/CHANGELOG-1.3.1.md  older release notes (readability and copy polish)
