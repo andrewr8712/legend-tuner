@@ -48,7 +48,7 @@ flowchart LR
 | 1. Requirements | Device, Android version, access constraints | User confirmed tablet + Shizuku |
 | 2. Discovery | Real XML schema and file path | Sample parsed successfully |
 | 3. Design | Phone + tablet prototypes | User approved tablet direction |
-| 4. Toolchain | JDK 17, Android SDK 35, Gradle 8.9 | Project compiled |
+| 4. Toolchain | JDK 17, Android SDK 35, Gradle 8.13 / AGP 8.11.1 | Project compiled |
 | 5. Implementation | Parser, access layer, Compose UI | Unit tests passed |
 | 6. Release | Signed APK, GitHub repo, CI, release | CI green + user installed |
 | 7. Iteration | Fixed-height dropdown, v1.1.0 | Rebuilt and re-released |

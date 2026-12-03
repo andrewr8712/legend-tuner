@@ -265,7 +265,9 @@ docs/CHANGELOG-1.2.0.md  previous release notes, verification and known gaps
 - Verified on Android 17 with Magisk root; Shizuku and manual modes remain supported.
 - `minSdk 26` / `targetSdk 35`. The app is not distributed on Google Play (it needs root or
   Shizuku for direct access), so Play's target-API deadline does not apply; raising it to 36 would
-  require AGP 8.10+ and is deferred until a store or AGP upgrade forces it.
+  require AGP 8.10+. AGP moved to 8.11.1 when lint needed the newer `lint-api` that Compose
+  1.11's bundled checks require, so the toolchain no longer blocks it; the move itself is
+  still deferred because nothing forces it.
 - Config files up to **10 MB** are read. Anything larger is refused with a size message instead of
   being read into memory, which used to end in an out-of-memory kill.
 - Direct filesystem access is only usable on older or permissive Android versions.
