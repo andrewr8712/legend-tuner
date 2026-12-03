@@ -4,10 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.legendtuner.app.AppState
@@ -16,12 +21,14 @@ import dev.legendtuner.app.TitleStatus
 import dev.legendtuner.app.access.AccessMode
 import dev.legendtuner.app.access.FileAccess
 import dev.legendtuner.app.access.LocatedFile
+import dev.legendtuner.app.data.AlienIsolationCatalog
 import dev.legendtuner.app.data.ConfigDocument
 import dev.legendtuner.app.data.Control
 import dev.legendtuner.app.data.ControlChoice
 import dev.legendtuner.app.data.ControlKind
 import dev.legendtuner.app.data.FeralTitle
 import dev.legendtuner.app.data.TitleCatalog
+import dev.legendtuner.app.data.TitleCatalogEngine
 import dev.legendtuner.app.ui.theme.LegendTunerTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -154,6 +161,60 @@ class PickerEditorSmokeTest {
         compose.onNodeWithTag("empty-state").assertExists()
         compose.onNodeWithTag("empty-open-file").performClick()
         assertTrue(imported)
+    }
+
+    @Test
+    fun alienEditsRefreshTheInspectorAndRowsBeforeSave() {
+        val alien = AlienIsolationCatalog.catalog
+        val reflections = alien.find("VideoSetting_Planar Reflections")!!
+        val motionBlur = alien.find("VideoSetting_MotionBlur")!!
+        val controls = listOf(reflections, motionBlur)
+        val editorCatalog = TitleCatalog(groups = controls.map { it.group }, controls = controls)
+        val editorRoot = listOf("Setup")
+        val doc = ConfigDocument.parse(
+            """
+            <registry>
+              <key name="Setup">
+                <value name="${reflections.key}" type="integer">0</value>
+                <value name="${motionBlur.key}" type="integer">0</value>
+              </key>
+            </registry>
+            """.trimIndent()
+        )
+        var state by mutableStateOf(
+            AppState(config = LoadedConfig(doc, FakeAccess, FakeAccess.file, doc.serialize()))
+        )
+        compose.setContent {
+            LegendTunerTheme {
+                TitleEditorScreen(
+                    state = state,
+                    catalog = editorCatalog,
+                    root = editorRoot,
+                    activeFamilyId = null,
+                    dockedInspector = false,
+                    twoColumns = false,
+                    onSelect = { state = state.copy(selectedSettingKey = it) },
+                    onUpdate = { control, token ->
+                        assertTrue(TitleCatalogEngine.write(doc, editorRoot, editorCatalog, control, token))
+                        state = state.copy(dirty = true, revision = state.revision + 1)
+                    },
+                    onSelectFamily = {},
+                    onSave = { error("The edits must be visible before saving") },
+                    onDiscard = {},
+                    onOpenAccess = {}
+                )
+            }
+        }
+
+        for (control in controls) {
+            compose.onNodeWithText(control.label).performClick()
+            compose.onNode(hasText("Off") and isSelectable()).assertIsSelected()
+            compose.onNode(hasText("On") and isSelectable()).performClick()
+            compose.onNode(hasText("On") and isSelectable()).assertIsSelected()
+            compose.onNodeWithContentDescription("Close setting details").performClick()
+            compose.onNode(hasText(control.label) and hasText("On")).assertExists()
+        }
+        compose.onNodeWithTag("save").assertIsEnabled()
     }
 
     private fun awaitPicker() {

@@ -155,7 +155,7 @@ fun EditorScreen(
             Preset.entries.forEach { preset ->
                 PresetCard(
                     preset = preset,
-                    doc = doc,
+                    fps = doc.presetValue(preset, "FramerateLimit")?.firstIntOrNull,
                     selected = preset == state.selectedPreset,
                     active = preset == doc.activePreset(),
                     modifier = Modifier.weight(1f),
@@ -175,18 +175,18 @@ fun EditorScreen(
                 if (twoColumns) {
                     Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                            SettingsGroupCard(SettingGroup.FRAME_RATE, doc, state.selectedPreset, onSelectSetting)
-                            SettingsGroupCard(SettingGroup.EFFECTS, doc, state.selectedPreset, onSelectSetting)
+                            SettingsGroupCard(SettingGroup.FRAME_RATE, doc, state.selectedPreset, state.revision, onSelectSetting)
+                            SettingsGroupCard(SettingGroup.EFFECTS, doc, state.selectedPreset, state.revision, onSelectSetting)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                            SettingsGroupCard(SettingGroup.VISUALS, doc, state.selectedPreset, onSelectSetting)
-                            SettingsGroupCard(SettingGroup.DISPLAY, doc, state.selectedPreset, onSelectSetting)
+                            SettingsGroupCard(SettingGroup.VISUALS, doc, state.selectedPreset, state.revision, onSelectSetting)
+                            SettingsGroupCard(SettingGroup.DISPLAY, doc, state.selectedPreset, state.revision, onSelectSetting)
                         }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingGroup.entries.forEach { group ->
-                            SettingsGroupCard(group, doc, state.selectedPreset, onSelectSetting)
+                            SettingsGroupCard(group, doc, state.selectedPreset, state.revision, onSelectSetting)
                         }
                     }
                 }
@@ -260,13 +260,12 @@ fun EditorScreen(
 @Composable
 private fun PresetCard(
     preset: Preset,
-    doc: ConfigDocument,
+    fps: Int?,
     selected: Boolean,
     active: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val fps = doc.presetValue(preset, "FramerateLimit")?.firstIntOrNull
     val border = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
     val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f) else BgElevated
     Surface(
@@ -318,6 +317,7 @@ private fun SettingsGroupCard(
     group: SettingGroup,
     doc: ConfigDocument,
     preset: Preset,
+    revision: Int,
     onSelect: (String) -> Unit
 ) {
     val defs = SettingsCatalog.forGroup(group)
@@ -340,8 +340,8 @@ private fun SettingsGroupCard(
         }
         DividerLine()
         defs.forEachIndexed { index, def ->
-            val value = SettingsCatalog.value(doc, preset, def)
-            val cap = SettingsCatalog.capFor(doc, def)
+            val value = remember(doc, preset, def, revision) { SettingsCatalog.value(doc, preset, def) }
+            val cap = remember(doc, def, revision) { SettingsCatalog.capFor(doc, def) }
             SettingRow(
                 def = def,
                 rawValue = value,

@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -341,7 +342,7 @@ private fun GroupCard(
     catalog: TitleCatalog,
     doc: dev.legendtuner.app.data.ConfigDocument,
     root: List<String>,
-    @Suppress("UNUSED_PARAMETER") revision: Int,
+    revision: Int,
     onSelect: (String) -> Unit
 ) {
     val controls = catalog.controlsFor(group)
@@ -387,14 +388,19 @@ private fun GroupCard(
         }
         DividerLine()
         controls.forEachIndexed { index, control ->
-            val exists = if (control.kind == ControlKind.RESOLUTION) {
-                TitleCatalogEngine.resolutionToken(doc, root, catalog, control) != null
-            } else {
-                TitleCatalogEngine.value(doc, root, catalog, control) != null
+            val exists = remember(doc, root, catalog, control, revision) {
+                if (control.kind == ControlKind.RESOLUTION) {
+                    TitleCatalogEngine.resolutionToken(doc, root, catalog, control) != null
+                } else {
+                    TitleCatalogEngine.value(doc, root, catalog, control) != null
+                }
+            }
+            val value = remember(doc, root, catalog, control, revision) {
+                TitleCatalogEngine.display(doc, root, catalog, control)
             }
             ControlRow(
                 control = control,
-                value = TitleCatalogEngine.display(doc, root, catalog, control),
+                value = value,
                 hasKey = exists,
                 onClick = { onSelect(control.key) }
             )
@@ -451,7 +457,7 @@ private fun ControlInspector(
     catalog: TitleCatalog,
     doc: dev.legendtuner.app.data.ConfigDocument,
     root: List<String>,
-    @Suppress("UNUSED_PARAMETER") revision: Int,
+    revision: Int,
     onUpdate: (Control, String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -483,17 +489,18 @@ private fun ControlInspector(
             return@Surface
         }
 
-        val current = if (control.kind == ControlKind.RESOLUTION) {
-            TitleCatalogEngine.resolutionToken(doc, root, catalog, control)
-        } else {
-            TitleCatalogEngine.token(doc, root, catalog, control)
+        // The XML document is edited in place, so its identity is stable across edits.
+        val current = remember(doc, root, catalog, control, revision) {
+            if (control.kind == ControlKind.RESOLUTION) {
+                TitleCatalogEngine.resolutionToken(doc, root, catalog, control)
+            } else {
+                TitleCatalogEngine.token(doc, root, catalog, control)
+            }
         }
-        val exists = if (control.kind == ControlKind.RESOLUTION) {
-            TitleCatalogEngine.resolutionToken(doc, root, catalog, control) != null
-        } else {
-            TitleCatalogEngine.value(doc, root, catalog, control) != null
+        val raw = remember(doc, root, catalog, control, revision) {
+            TitleCatalogEngine.value(doc, root, catalog, control)?.text?.trim()
         }
-        val raw = TitleCatalogEngine.value(doc, root, catalog, control)?.text?.trim()
+        val exists = if (control.kind == ControlKind.RESOLUTION) current != null else raw != null
         val effectiveCurrent = control.effectiveToken(current)
         val ladder = control.triple && exists && current == null
 

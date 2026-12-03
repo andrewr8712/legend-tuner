@@ -30,10 +30,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -82,17 +81,14 @@ fun SettingInspector(
             return@Panel
         }
 
-        var pending by remember(def.key, currentValue) {
-            mutableIntStateOf(
-                when (def.type) {
-                    SettingType.PERCENT, SettingType.INTEGER ->
-                        (currentValue ?: defaultFor(def, cap)).coerceIn(def.min, def.max)
-                    else -> currentValue ?: defaultFor(def, cap)
-                }
-            )
+        val editable = currentValue != null
+        val value = currentValue ?: defaultFor(def, cap)
+        val displayedValue = when (def.type) {
+            SettingType.PERCENT, SettingType.INTEGER -> value.coerceIn(def.min, def.max)
+            else -> value
         }
         val presetScope = def.scope == SettingScope.PRESET
-        val capped = cap != null && pending > cap
+        val capped = cap != null && displayedValue > cap
         val options = remember(def, cap, currentValue) {
             val base = def.optionsFor(cap)
             if (currentValue != null && currentValue !in base && def.type != SettingType.PERCENT && def.type != SettingType.INTEGER) {
@@ -134,10 +130,10 @@ fun SettingInspector(
             when (def.type) {
                 SettingType.DROPDOWN -> {
                     HeightDropdown(
-                        pending = pending,
+                        displayedValue = displayedValue,
                         options = options,
                         currentValue = currentValue,
-                        onSelect = { pending = it }
+                        onSelect = onApply
                     )
                 }
                 SettingType.PERCENT, SettingType.INTEGER -> {
@@ -145,14 +141,18 @@ fun SettingInspector(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Value", style = MaterialTheme.typography.bodyMedium, color = Muted)
                             Text(
-                                if (def.type == SettingType.PERCENT) "$pending%" else pending.toString(),
+                                if (def.type == SettingType.PERCENT) "$displayedValue%" else displayedValue.toString(),
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = Lime
                             )
                         }
                         Slider(
-                            value = pending.toFloat(),
-                            onValueChange = { pending = it.roundToInt().coerceIn(def.min, def.max) },
+                            value = displayedValue.toFloat(),
+                            onValueChange = {
+                                val selectedValue = it.roundToInt().coerceIn(def.min, def.max)
+                                if (selectedValue != currentValue) onApply(selectedValue)
+                            },
+                            enabled = editable,
                             valueRange = def.min.toFloat()..def.max.toFloat(),
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,
@@ -177,8 +177,9 @@ fun SettingInspector(
                                     def.type == SettingType.TOGGLE && option == 1 -> null
                                     else -> null
                                 },
-                                selected = pending == option,
-                                onClick = { pending = option }
+                                selected = displayedValue == option,
+                                enabled = editable,
+                                onClick = { if (option != currentValue) onApply(option) }
                             )
                         }
                     }
@@ -187,7 +188,7 @@ fun SettingInspector(
 
             if (def.type == SettingType.LEVEL) {
                 Spacer(Modifier.height(10.dp))
-                PerformanceRow(SettingsCatalog.performanceCost(def, pending, cap))
+                PerformanceRow(SettingsCatalog.performanceCost(def, displayedValue, cap))
                 if (cap != null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -216,27 +217,12 @@ fun SettingInspector(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    "Raw: ${currentValue ?: "—"}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = Dim
-                )
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onClose) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LegendButton(
-                    text = if (presetScope) "Apply to ${selectedPreset.shortLabel}" else "Apply",
-                    onClick = { onApply(pending) },
-                    enabled = currentValue != null
-                )
-            }
+            Text(
+                "Raw: ${currentValue ?: "—"}",
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                color = Dim,
+                modifier = Modifier.padding(start = 18.dp, top = 16.dp)
+            )
             Spacer(Modifier.height(18.dp))
         }
     }
@@ -245,7 +231,7 @@ fun SettingInspector(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HeightDropdown(
-    pending: Int,
+    displayedValue: Int,
     options: List<Int>,
     currentValue: Int?,
     onSelect: (Int) -> Unit
@@ -261,6 +247,7 @@ private fun HeightDropdown(
         Box {
             Surface(
                 onClick = { expanded = true },
+                enabled = currentValue != null,
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.medium,
@@ -271,9 +258,9 @@ private fun HeightDropdown(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("$pending px", style = MaterialTheme.typography.headlineSmall, color = Lime)
+                        Text("$displayedValue px", style = MaterialTheme.typography.headlineSmall, color = Lime)
                         Text(
-                            heightHint(pending),
+                            heightHint(displayedValue),
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.2.sp),
                             color = Dim
                         )
@@ -287,7 +274,7 @@ private fun HeightDropdown(
                 modifier = Modifier.width(300.dp)
             ) {
                 options.forEach { option ->
-                    val selected = option == pending
+                    val selected = option == displayedValue
                     DropdownMenuItem(
                         text = {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -311,7 +298,7 @@ private fun HeightDropdown(
                             }
                         },
                         onClick = {
-                            onSelect(option)
+                            if (option != currentValue) onSelect(option)
                             expanded = false
                         }
                     )
@@ -363,7 +350,7 @@ private fun EmptyInspector() {
 }
 
 @Composable
-private fun OptionRow(label: String, hint: String?, selected: Boolean, onClick: () -> Unit) {
+private fun OptionRow(label: String, hint: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     // One accessibility node per row, carrying the label *and* the selection state.
     // ListItem publishes its own merge-descendants node for its content, so a `selectable`
     // modifier handed to ListItem lands on a different node than the label: the label is
@@ -374,7 +361,7 @@ private fun OptionRow(label: String, hint: String?, selected: Boolean, onClick: 
     Box(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .clearAndSetSemantics {
                 text = AnnotatedString(label)
                 this.selected = selected
@@ -383,7 +370,11 @@ private fun OptionRow(label: String, hint: String?, selected: Boolean, onClick: 
                 // clearAndSetSemantics replaces the node's semantics, so re-publish the
                 // activation action that Modifier.clickable contributes; without it the
                 // exported node has no ACTION_CLICK and TalkBack cannot activate the row.
-                onClick { onClick(); true }
+                if (enabled) {
+                    onClick { onClick(); true }
+                } else {
+                    disabled()
+                }
             }
     ) {
         ListItem(

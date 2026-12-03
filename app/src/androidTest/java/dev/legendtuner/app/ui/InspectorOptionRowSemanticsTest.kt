@@ -3,6 +3,9 @@ package dev.legendtuner.app.ui
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -133,6 +136,29 @@ class InspectorOptionRowSemanticsTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         compose.onNodeWithText("30 fps").assertIsNotSelected()
         compose.onNodeWithText("120 fps").assertIsNotSelected()
+    }
+
+    @Test
+    fun option_taps_apply_each_edit_immediately() {
+        var fps by mutableIntStateOf(60)
+        compose.setContent {
+            LegendTunerTheme {
+                SettingInspector(
+                    def = fpsDef,
+                    currentValue = fps,
+                    cap = null,
+                    selectedPreset = Preset.GRAPHICS,
+                    onApply = { fps = it },
+                    onClose = {}
+                )
+            }
+        }
+
+        for (option in listOf(30, 60)) {
+            compose.onNodeWithText("$option fps").performClick()
+            compose.onNodeWithText("$option fps").assertIsSelected()
+            compose.runOnIdle { assertEquals(option, fps) }
+        }
     }
 
     @Test
